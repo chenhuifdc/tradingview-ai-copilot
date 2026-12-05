@@ -1,0 +1,6 @@
+{
+  "name": "ChartCopilot — 实时 K 线图表与 AI 副驾驶",
+  "description": "多市场实时 K 线图表与自带 API Key 的 AI 副驾驶，支持自定义周期切换、自选股管理、实时股票基础信息看板与自动截屏画线标注。",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

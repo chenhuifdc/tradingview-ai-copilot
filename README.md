@@ -1,45 +1,76 @@
-# ChartCopilot — 轻量级印度股市（NSE/BSE）实时 K 线与 BYOK AI 副驾驶
+# ChartCopilot
 
-基于**零第三方 npm 依赖**的 Node.js 服务端 + **TradingView Lightweight Charts v5.2.1**（单文件置于 `public/vendor/` 并附 SHA-256 校验）构建。用户只需填入自己的云端模型 API Key（BYOK），即可拉取印度股市（默认 NSE `.NS`，自动回退 BSE `.BO`；货币 `₹`；按 IST 时区推算最新交易日）及加密货币实时 K 线，由 AI 输出严格校验的四段式研判报告与像素级精确对齐的带标注图片，并支持浏览器内批量生成打包下载。
+面向多市场（印度 NSE/BSE、韩国 KOSPI/KOSDAQ、美股、港股、A 股、加密资产与外汇）的实时 K 线图表、确定性技术形态引擎、实时基本面看板与 BYOK AI 图表分析工作台。
 
 ## 核心功能
 
-1. **多市场行情、缓存容错与实时断线恢复（M1 / M6）**
-   - 印度股市默认 NSE（`.NS`），NSE 缺失自动回退 BSE（`.BO`），最新交易日按 IST（`Asia/Kolkata`）由最新 K 线时间戳推导。
-   - 服务端内置 LRU+TTL 分级缓存、请求合并（single-flight）、指数退避重试与熔断器（`server/cache.js`、`server/marketService.js`）。
-   - 实时流（`public/js/realtimeStream.js`）：基于 `series.update()` 增量更新；WebSocket 指数退避加随机抖动重连与 Binance 23.5 小时主动无感换连；断线/页面切回可见后自动补拉缺失区间并按时间戳合并去重；规则引擎与 AI 不随 tick 重跑。
+- **多市场实时图表**：基于 Lightweight Charts v5.2.1，支持多市场代码检索、自定义周期重采样、主/副图技术指标（EMA/BOLL/SAR/SuperTrend/KC/MACD/RSI/KDJ/ATR/CCI/OBV）与增量实时报价更新。
+- **确定性形态 + AI 副驾驶**：本地计算 ZigZag 波段、多触点趋势线与支撑阻力线；结合 BYOK 大模型安全代理输出中文研判、带股票名自动标注截图及持久化技术图层叠加。
+- **自选股、笔记与价格警报**：支持自选股拖拽排序、行情同步、折叠式个股笔记与多条件实时价格警报提醒。
+- **实时基本面看板**：聚合估值、资金流、分红、新闻与 SVG 财务报表可视化图表。
+- **印度股市批量扫描台（`/batch.html`）**：基于 Node 内置 `node:sqlite` 的本地增量日线库与 A/B/C 分层批量形态扫描。
 
-2. **确定性技术形态引擎与原生 Series Primitive 标注（M2 / M3）**
-   - `public/js/patternEngine.js` 提供纯数学候选识别（支撑/阻力位、趋势线、通道/三角形/双底双顶、震荡箱体、MACD/RSI 背离），非饱和评分并支持数据版本缓存。
-   - `public/js/lwcAnnotationPrimitive.js` 基于 Lightweight Charts v5.2.1 原生 `ISeriesPrimitive` 直接绑定主图序列绘制标注（`<= 0.5px` 像素对齐），缩放/平移/主题切换自动重绘。
+## 技术栈与项目结构
 
-3. **BYOK 结构化 JSON AI 管线与安全防护（M4）**
-   - `public/js/m4Pipeline.js` 组装日线+周线、真实可用均线周期、MACD/量比/ATR 与 M2 候选 ID；外部行业/新闻经清洗与定界符隔离防提示词注入。
-   - 模型仅返回 JSON（`{fundamentals_sentence, technical_sentence, support_id, resistance_id, advice, annotation_ids}`），代码替换 `{SUPPORT}`/`{RESISTANCE}` 占位符并拼装严格四段式中文报告；内置禁词、字数/句号、数字溯源、均线周期、价格一致性校验与最多 2 次自动重试，失败自动回退本地确定性模板。
-   - 模拟数据默认禁止 AI 分析，开启「演示模式」开关后才允许运行，声明仅显示于横幅与水印，不进入可复制文本。
+采用 **Express + TypeScript 后端** 与 **原生 ES Modules + 纯 CSS 前端**（开发模式由 Express 挂载轻量 Vite 中间件，生产模式托管 `dist/` 静态构建产物）：
 
-4. **1600×900 @ 2× DPR 浅色导出与批量生成（M5 / M7）**
-   - `public/js/screenshotAnnotator.js` 配合 `LwcChartEngine.captureExportSnapshot` 生成固定 `1600×900`（`3200×1800` 物理像素）浅色主题带标注 PNG（含股票/交易所/IST 时间/INR 口径标题栏与英文图例底栏）。
-   - 浏览器内批量页面（`/batch.html`，`public/js/batchRunner.js` + `public/js/zipBuilder.js`）：支持并发/限速配置、单只容错、断点续跑、`simulated` 自动跳过，并零依赖打包下载 `PNG + 报告文本 + manifest.json` ZIP 压缩包。
-
-## 本地运行方式
-
-要求：Node.js `>= 20.0.0`（无需 `npm install`，零外部依赖）
-
-```bash
-cd tradingview-ai-copilot
-node server.js
+```text
+├── server.ts                  # Express + Vite/静态服务入口与 /api/* 路由
+├── server/
+│   ├── marketService.ts       # 多源行情聚合门面（缓存/Single-Flight/熔断）
+│   ├── market/                # 归一化配置、K 线重采样与指标、基本面聚合
+│   ├── aiProxy.ts             # BYOK 大模型安全代理（主机校验与密钥脱敏）
+│   ├── indiaMarketStore.ts    # SQLite 印度股市增量库与分层批量扫描器
+│   ├── cache.ts               # LRU + TTL 缓存与请求合并
+│   ├── symbolCatalog.ts       # 多市场标的目录
+│   └── sectorZhMap.ts         # 行业中文映射
+├── index.html                 # 主图表工作台入口
+├── public/
+│   ├── batch.html             # 印度股市批量扫描工作台入口
+│   ├── css/                   # styles.css（主界面）、batch.css（批量扫描页）
+│   ├── js/                    # app.js、图表/形态/AI 引擎、通用工具
+│   │   └── controllers/       # 自选股、基本面、警报、右键/时区等领域控制器
+│   └── vendor/                # Lightweight Charts v5.2.1 离线运行库
+├── data/                      # 运行时 SQLite 数据目录
+├── AGENTS.md                  # AI 协作行为准则、命令与避坑指南
+└── AI_BRAIN.md                # 全局架构地图、数据流向与领域约定
 ```
 
-服务默认监听 `127.0.0.1:3456`（容器部署可通过 `HOST=0.0.0.0 PORT=3456` 覆盖）。打开 `http://127.0.0.1:3456/` 进入主图表，打开 `/batch.html` 进入批量生成页面。
-
-## 自动化测试与无头浏览器验证
-
-本项目保持**零第三方 npm 依赖**，单元测试基于 Node.js 内置 `node:test`，无头浏览器端到端验证位于 `test/browser/`：
+## 快速启动与部署
 
 ```bash
-# 串行运行全部 Node.js 单元测试与 7 项无头 Chromium 端到端验证
-npm test && npm run test:browser
+# 1. 安装依赖（Node.js >= 22，使用内置 node:sqlite）
+npm install
+
+# 2. 开发模式启动（监听 http://0.0.0.0:3000）
+npm run dev
+
+# 3. 静态类型检查与生产构建
+npm run lint
+npm run build
+
+# 4. 生产模式启动
+NODE_ENV=production npm start
 ```
 
+## 环境变量
 
+复制 `.env.example` 为 `.env`（服务启动时自动通过 `dotenv` 加载，平台注入的环境变量优先）：
+
+| 变量名 | 默认值 | 说明 |
+| --- | --- | --- |
+| `PORT` | `3000` | HTTP 服务监听端口 |
+| `HOST` | `0.0.0.0` | HTTP 服务绑定地址 |
+| `ALLOW_LOCAL_LLM` | `false` | 是否允许 AI 代理转发至本机回环地址（如本地 Ollama） |
+| `GEMINI_API_KEY` | 可选 | 运行时环境变量占位（前端 BYOK 密钥在浏览器本地配置） |
+| `APP_URL` | 可选 | 外部部署访问地址 |
+
+## 主要 API 接口
+
+- `GET /api/health`：服务健康检查
+- `GET /api/search?q=&market=`：多市场标的检索
+- `GET /api/klines?symbol=&interval=&range=`：历史 K 线与响应元数据
+- `GET /api/quote?symbol=&interval=`：最新报价与盘中 K 线
+- `GET /api/fundamentals?symbol=&refresh=`：实时估值、财务报表与新闻聚合
+- `POST /api/ai/test` / `POST /api/ai/chat`：BYOK 大模型连通性测试与对话转发
+- `GET /api/batch/overview`、`GET /api/batch/pool`、`POST /api/batch/pool/add`、`POST /api/batch/pool/tier`、`POST /api/batch/start`、`POST /api/batch/cancel`、`GET /api/batch/runs/:runId`：印度股市批量增量扫描接口

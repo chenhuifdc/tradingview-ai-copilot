@@ -14,10 +14,34 @@ const DEFAULT_PALETTE = {
   histDownWeak: '#ffcdd2'
 };
 
+function isDailyOrLonger(interval = '1d') {
+  return /[dwM]$/.test(String(interval || '1d').trim());
+}
+
+const TZ_ABBR_MAP = {
+  UTC: 'UTC',
+  'America/New_York': 'ET',
+  'America/Chicago': 'CT',
+  'America/Los_Angeles': 'PT',
+  'Europe/London': 'GMT',
+  'Europe/Berlin': 'CET',
+  'Europe/Zurich': 'CET',
+  'Asia/Dubai': 'GST',
+  'Asia/Kolkata': 'IST',
+  'Asia/Bangkok': 'ICT',
+  'Asia/Shanghai': 'CST',
+  'Asia/Hong_Kong': 'HKT',
+  'Asia/Singapore': 'SGT',
+  'Asia/Tokyo': 'JST',
+  'Asia/Seoul': 'KST',
+  'Australia/Sydney': 'AEST',
+  'Pacific/Auckland': 'NZST'
+};
+
 export function resolveExchangeTimezone(ctx = {}) {
   if (ctx.timeZone) {
     const tz = String(ctx.timeZone);
-    const abbr = ctx.tzAbbr || (tz === 'Asia/Kolkata' ? 'IST' : tz === 'Asia/Seoul' ? 'KST' : tz === 'Asia/Hong_Kong' ? 'HKT' : tz === 'Asia/Shanghai' ? 'CST' : tz === 'UTC' ? 'UTC' : 'ET');
+    const abbr = ctx.tzAbbr || TZ_ABBR_MAP[tz] || 'UTC';
     return { timeZone: tz, tzAbbr: abbr, market: 'custom' };
   }
 
@@ -177,7 +201,7 @@ export function normalizeLwcTime(rawTime, options = {}) {
   if (baseSec === null) return null;
 
   const interval = options?.interval;
-  if (interval === '1d' || interval === '1w') {
+  if (interval && isDailyOrLonger(interval)) {
     if (baseSec % 86400 !== 0) {
       const tz = options?.timeZone || 'Asia/Kolkata';
       const parts = extractTimeZoneParts(baseSec, tz);
@@ -201,7 +225,7 @@ export function normalizeLwcTime(rawTime, options = {}) {
 export function formatLwcTickMark(time, tickMarkType, options = {}) {
   const interval = options.interval || '1d';
   const timeZone = options.timeZone || 'Asia/Kolkata';
-  const isDailyOrWeekly = interval === '1d' || interval === '1w';
+  const isDailyOrWeekly = isDailyOrLonger(interval);
 
   const sec = normalizeLwcTime(time, { interval, timeZone });
   if (sec === null) return '';
@@ -232,7 +256,7 @@ export function formatLwcCrosshairTime(time, options = {}) {
   const interval = options.interval || '1d';
   const timeZone = options.timeZone || 'Asia/Kolkata';
   const tzAbbr = options.tzAbbr || (timeZone === 'Asia/Kolkata' ? 'IST' : timeZone === 'UTC' ? 'UTC' : '');
-  const isDailyOrWeekly = interval === '1d' || interval === '1w';
+  const isDailyOrWeekly = isDailyOrLonger(interval);
 
   const sec = normalizeLwcTime(time, { interval, timeZone });
   if (sec === null) return '';
@@ -285,6 +309,15 @@ export function normalizeAndSortCandles(rawCandles, options = {}) {
 }
 
 export function toLwcCandlestickData(candles, options = {}) {
+  if (options.preNormalized && Array.isArray(candles)) {
+    return candles.map((c) => ({
+      time: c.time,
+      open: c.open,
+      high: c.high,
+      low: c.low,
+      close: c.close
+    }));
+  }
   const normalized = normalizeAndSortCandles(candles, options);
   return normalized.map((c) => ({
     time: c.time,
@@ -298,6 +331,13 @@ export function toLwcCandlestickData(candles, options = {}) {
 export function toLwcVolumeData(candles, options = {}) {
   const upColor = options.upColor || DEFAULT_PALETTE.volBull;
   const downColor = options.downColor || DEFAULT_PALETTE.volBear;
+  if (options.preNormalized && Array.isArray(candles)) {
+    return candles.map((c) => ({
+      time: c.time,
+      value: c.volume,
+      color: c.close >= c.open ? upColor : downColor
+    }));
+  }
   const normalized = normalizeAndSortCandles(candles, options);
 
   return normalized.map((c) => ({
@@ -309,9 +349,20 @@ export function toLwcVolumeData(candles, options = {}) {
 
 export function toLwcLineData(candles, values, options = {}) {
   if (!Array.isArray(candles) || !Array.isArray(values) || !candles.length) return [];
+  const len = Math.min(candles.length, values.length);
+
+  if (options.preNormalized) {
+    const out = [];
+    for (let i = 0; i < len; i++) {
+      const c = candles[i];
+      const v = values[i];
+      if (!c || v === null || v === undefined || !Number.isFinite(Number(v))) continue;
+      out.push({ time: c.time, value: Number(v) });
+    }
+    return out;
+  }
 
   const byTime = new Map();
-  const len = Math.min(candles.length, values.length);
   for (let i = 0; i < len; i++) {
     const c = candles[i];
     const v = values[i];
@@ -321,6 +372,45 @@ export function toLwcLineData(candles, values, options = {}) {
     byTime.set(time, { time, value: Number(v) });
   }
 
+  return Array.from(byTime.values()).sort((a, b) => a.time - b.time);
+}
+
+export function toLwcColoredLineData(candles, values, trendArr, colors = {}, options = {}) {
+  if (!Array.isArray(candles) || !Array.isArray(values) || !candles.length) return [];
+  const upColor = colors.up || '#089981';
+  const downColor = colors.down || '#f23645';
+  const len = Math.min(candles.length, values.length);
+
+  if (options.preNormalized) {
+    const out = [];
+    for (let i = 0; i < len; i++) {
+      const c = candles[i];
+      const v = values[i];
+      if (!c || v === null || v === undefined || !Number.isFinite(Number(v))) continue;
+      const dir = Array.isArray(trendArr) ? trendArr[i] : 1;
+      out.push({
+        time: c.time,
+        value: Number(v),
+        color: dir >= 0 ? upColor : downColor
+      });
+    }
+    return out;
+  }
+
+  const byTime = new Map();
+  for (let i = 0; i < len; i++) {
+    const c = candles[i];
+    const v = values[i];
+    if (!c || v === null || v === undefined || !Number.isFinite(Number(v))) continue;
+    const time = normalizeLwcTime(c.time, options);
+    if (time === null) continue;
+    const dir = Array.isArray(trendArr) ? trendArr[i] : 1;
+    byTime.set(time, {
+      time,
+      value: Number(v),
+      color: dir >= 0 ? upColor : downColor
+    });
+  }
   return Array.from(byTime.values()).sort((a, b) => a.time - b.time);
 }
 
@@ -345,10 +435,26 @@ export function toLwcMacdData(candles, macdObj, palette = {}, options = {}) {
   const signalLine = toLwcLineData(candles, macdObj.signal || [], options);
 
   const histArr = Array.isArray(macdObj.hist) ? macdObj.hist : [];
-  const histByTime = new Map();
   const len = Math.min(candles.length, histArr.length);
   let prevHist = 0;
 
+  if (options.preNormalized) {
+    const histogram = [];
+    for (let i = 0; i < len; i++) {
+      const c = candles[i];
+      const h = histArr[i];
+      if (!c || h === null || h === undefined || !Number.isFinite(Number(h))) continue;
+      const val = Number(h);
+      const color = val >= 0
+        ? (val >= prevHist ? colors.histUpStrong : colors.histUpWeak)
+        : (val <= prevHist ? colors.histDownStrong : colors.histDownWeak);
+      prevHist = val;
+      histogram.push({ time: c.time, value: val, color });
+    }
+    return { macdLine, signalLine, histogram };
+  }
+
+  const histByTime = new Map();
   for (let i = 0; i < len; i++) {
     const c = candles[i];
     const h = histArr[i];

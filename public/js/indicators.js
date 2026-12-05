@@ -4,6 +4,14 @@
  * Swing Pivots, and LuxAlgo-style Support/Resistance + Wick rejection detection.
  */
 
+export function isIntradayInterval(interval = '1d') {
+  return /[mh]$/.test(String(interval || '').trim());
+}
+
+export function isDailyOrLongerInterval(interval = '1d') {
+  return /[dwM]$/.test(String(interval || '1d').trim());
+}
+
 export function getPrecision(price) {
   if (!Number.isFinite(price)) return 2;
   const abs = Math.abs(price);
@@ -22,6 +30,7 @@ export function formatPrice(val, precision) {
 
 export function formatVolume(vol) {
   if (!Number.isFinite(vol)) return '0';
+  if (vol >= 1e12) return (vol / 1e12).toFixed(2) + 'T';
   if (vol >= 1e9) return (vol / 1e9).toFixed(2) + 'B';
   if (vol >= 1e6) return (vol / 1e6).toFixed(2) + 'M';
   if (vol >= 1e3) return (vol / 1e3).toFixed(2) + 'K';
@@ -29,8 +38,8 @@ export function formatVolume(vol) {
 }
 
 export function formatTimeLabel(tsSec, interval, full = false, timeZone = 'Asia/Kolkata') {
-  const isDailyOrWeekly = interval === '1d' || interval === '1w';
-  const effectiveTz = isDailyOrWeekly && tsSec % 86400 === 0 ? 'UTC' : (timeZone || 'Asia/Kolkata');
+  const isDailyOrLonger = isDailyOrLongerInterval(interval);
+  const effectiveTz = isDailyOrLonger && tsSec % 86400 === 0 ? 'UTC' : (timeZone || 'Asia/Kolkata');
 
   let Y, M, D, hh, mm;
   try {
@@ -60,17 +69,18 @@ export function formatTimeLabel(tsSec, interval, full = false, timeZone = 'Asia/
   }
 
   if (full) {
-    if (isDailyOrWeekly) {
+    if (isDailyOrLonger) {
       return `${Y}-${String(M).padStart(2, '0')}-${String(D).padStart(2, '0')}`;
     }
     return `${Y}-${String(M).padStart(2, '0')}-${String(D).padStart(2, '0')} ${hh}:${mm}`;
   }
 
-  if (interval === '1m' || interval === '5m' || interval === '15m') {
+  const rawIv = String(interval || '1d');
+  if (rawIv.endsWith('m')) {
     return `${M}/${D} ${hh}:${mm}`;
   }
-  if (interval === '1h' || interval === '4h') {
-    return `${M}月${D}日 ${hh}:00`;
+  if (rawIv.endsWith('h')) {
+    return `${M}月${D}日 ${hh}:${mm}`;
   }
   if (D <= 4 && M === 1) return `${Y}`;
   return `${M}月${D}日`;
@@ -195,9 +205,6 @@ export function calcATR(candles, period = 14) {
   return out;
 }
 
-/**
- * Detect Swing Highs & Swing Lows (Pivot Points)
- */
 export function detectPivots(candles, left = 5, right = 5) {
   const highs = [];
   const lows = [];
@@ -220,10 +227,6 @@ export function detectPivots(candles, left = 5, right = 5) {
   return { highs, lows };
 }
 
-/**
- * LuxAlgo-inspired Support & Resistance with Breaks + Bear/Bull Wick detection
- * Mirrors the classic stepped red resistance & blue support shelves in TradingView.
- */
 export function calcLuxAlgoSR(candles, left = 8, right = 8) {
   const segments = [];
   const wicks = [];
@@ -231,7 +234,6 @@ export function calcLuxAlgoSR(candles, left = 8, right = 8) {
 
   const { highs, lows } = detectPivots(candles, left, right);
 
-  // Build stepped resistance segments
   for (let i = 0; i < highs.length; i++) {
     const startIdx = highs[i].index;
     const endIdx = i < highs.length - 1 ? highs[i + 1].index : candles.length - 1;
@@ -243,7 +245,6 @@ export function calcLuxAlgoSR(candles, left = 8, right = 8) {
     });
   }
 
-  // Build stepped support segments
   for (let i = 0; i < lows.length; i++) {
     const startIdx = lows[i].index;
     const endIdx = i < lows.length - 1 ? lows[i + 1].index : candles.length - 1;
@@ -255,7 +256,6 @@ export function calcLuxAlgoSR(candles, left = 8, right = 8) {
     });
   }
 
-  // Detect Bear Wick & Bull Wick rejection candles near recent pivots or high volume
   const avgVol = candles.reduce((s, c) => s + c.volume, 0) / Math.max(1, candles.length);
   let lastWickIdx = -12;
   for (let i = 10; i < candles.length - 2; i++) {
@@ -317,41 +317,285 @@ export function calcSMA(values, period) {
   return out;
 }
 
-export function computeAllIndicators(candles, emaPeriods = [5, 10, 20]) {
+export function calcVWAP(candles, interval = '1d') {
+  const out = new Array(candles.length).fill(null);
+  if (!Array.isArray(candles) || !candles.length) return out;
+  const iv = String(interval || '1d');
+  const isIntraday = /[mh]$/.test(iv);
+  const isDaily = iv.endsWith('d');
+
+  let cumPV = 0;
+  let cumVol = 0;
+  let prevBucket = '';
+
+  for (let i = 0; i < candles.length; i++) {
+    const c = candles[i];
+    const d = new Date((Number(c.time) || 0) * 1000);
+    let bucket = '';
+    if (isIntraday) {
+      bucket = `${d.getUTCFullYear()}-${d.getUTCMonth()}-${d.getUTCDate()}`;
+    } else if (isDaily) {
+      bucket = `${d.getUTCFullYear()}-${d.getUTCMonth()}`;
+    } else {
+      bucket = `${d.getUTCFullYear()}`;
+    }
+    if (bucket !== prevBucket) {
+      cumPV = 0;
+      cumVol = 0;
+      prevBucket = bucket;
+    }
+    const tp = (c.high + c.low + c.close) / 3;
+    const vol = Math.max(0, Number(c.volume) || 0);
+    if (vol > 0) {
+      cumPV += tp * vol;
+      cumVol += vol;
+      out[i] = cumPV / cumVol;
+    } else {
+      out[i] = cumVol > 0 ? cumPV / cumVol : tp;
+    }
+  }
+  return out;
+}
+
+export function calcParabolicSAR(candles, step = 0.02, maxStep = 0.2) {
+  const n = candles.length;
+  const values = new Array(n).fill(null);
+  const trend = new Array(n).fill(0);
+  if (n < 3) return { values, trend };
+
+  let isUp = candles[1].close >= candles[0].close;
+  let af = step;
+  let ep = isUp ? Math.max(candles[0].high, candles[1].high) : Math.min(candles[0].low, candles[1].low);
+  let sar = isUp ? Math.min(candles[0].low, candles[1].low) : Math.max(candles[0].high, candles[1].high);
+
+  values[1] = sar;
+  trend[1] = isUp ? 1 : -1;
+
+  for (let i = 2; i < n; i++) {
+    const prev = candles[i - 1];
+    const prev2 = candles[i - 2];
+    const cur = candles[i];
+
+    sar = sar + af * (ep - sar);
+
+    if (isUp) {
+      sar = Math.min(sar, prev.low, prev2.low);
+      if (cur.low < sar) {
+        isUp = false;
+        sar = ep;
+        ep = cur.low;
+        af = step;
+      } else {
+        if (cur.high > ep) {
+          ep = cur.high;
+          af = Math.min(maxStep, af + step);
+        }
+      }
+    } else {
+      sar = Math.max(sar, prev.high, prev2.high);
+      if (cur.high > sar) {
+        isUp = true;
+        sar = ep;
+        ep = cur.high;
+        af = step;
+      } else {
+        if (cur.low < ep) {
+          ep = cur.low;
+          af = Math.min(maxStep, af + step);
+        }
+      }
+    }
+
+    values[i] = sar;
+    trend[i] = isUp ? 1 : -1;
+  }
+
+  return { values, trend };
+}
+
+export function calcSuperTrend(candles, period = 10, mult = 3) {
+  const n = candles.length;
+  const values = new Array(n).fill(null);
+  const up = new Array(n).fill(null);
+  const down = new Array(n).fill(null);
+  const trend = new Array(n).fill(0);
+  if (n < period + 2) return { values, up, down, trend };
+
+  const atr = calcATR(candles, period);
+  const finalUpper = new Array(n).fill(null);
+  const finalLower = new Array(n).fill(null);
+
+  for (let i = period - 1; i < n; i++) {
+    if (atr[i] === null) continue;
+    const hl2 = (candles[i].high + candles[i].low) / 2;
+    const basicUpper = hl2 + mult * atr[i];
+    const basicLower = hl2 - mult * atr[i];
+
+    if (i === period - 1 || finalUpper[i - 1] === null) {
+      finalUpper[i] = basicUpper;
+      finalLower[i] = basicLower;
+      trend[i] = candles[i].close >= hl2 ? 1 : -1;
+    } else {
+      const prevClose = candles[i - 1].close;
+      finalUpper[i] = basicUpper < finalUpper[i - 1] || prevClose > finalUpper[i - 1] ? basicUpper : finalUpper[i - 1];
+      finalLower[i] = basicLower > finalLower[i - 1] || prevClose < finalLower[i - 1] ? basicLower : finalLower[i - 1];
+
+      if (trend[i - 1] === -1 && candles[i].close > finalUpper[i - 1]) {
+        trend[i] = 1;
+      } else if (trend[i - 1] === 1 && candles[i].close < finalLower[i - 1]) {
+        trend[i] = -1;
+      } else {
+        trend[i] = trend[i - 1];
+      }
+    }
+
+    if (trend[i] === 1) {
+      values[i] = finalLower[i];
+      up[i] = finalLower[i];
+    } else {
+      values[i] = finalUpper[i];
+      down[i] = finalUpper[i];
+    }
+  }
+
+  return { values, up, down, trend };
+}
+
+export function calcKeltnerChannels(candles, emaPeriod = 20, atrPeriod = 10, mult = 2) {
+  const n = candles.length;
+  const upper = new Array(n).fill(null);
+  const mid = calcEMA(candles.map((c) => c.close), emaPeriod);
+  const lower = new Array(n).fill(null);
+  const atr = calcATR(candles, atrPeriod);
+
+  for (let i = 0; i < n; i++) {
+    if (mid[i] !== null && atr[i] !== null) {
+      upper[i] = mid[i] + mult * atr[i];
+      lower[i] = mid[i] - mult * atr[i];
+    }
+  }
+  return { upper, mid, lower };
+}
+
+export function calcKDJ(candles, period = 9, kSmooth = 3, dSmooth = 3) {
+  const n = candles.length;
+  const k = new Array(n).fill(null);
+  const d = new Array(n).fill(null);
+  const j = new Array(n).fill(null);
+  if (n < period) return { k, d, j };
+
+  let prevK = 50;
+  let prevD = 50;
+  const alphaK = 1 / Math.max(1, kSmooth);
+  const alphaD = 1 / Math.max(1, dSmooth);
+
+  for (let i = period - 1; i < n; i++) {
+    let highest = -Infinity;
+    let lowest = Infinity;
+    for (let m = i - period + 1; m <= i; m++) {
+      if (candles[m].high > highest) highest = candles[m].high;
+      if (candles[m].low < lowest) lowest = candles[m].low;
+    }
+    const denom = highest - lowest;
+    const rsv = denom > 0 ? ((candles[i].close - lowest) / denom) * 100 : 50;
+    const curK = (1 - alphaK) * prevK + alphaK * rsv;
+    const curD = (1 - alphaD) * prevD + alphaD * curK;
+    const curJ = 3 * curK - 2 * curD;
+    k[i] = curK;
+    d[i] = curD;
+    j[i] = curJ;
+    prevK = curK;
+    prevD = curD;
+  }
+
+  return { k, d, j };
+}
+
+export function calcCCI(candles, period = 20) {
+  const n = candles.length;
+  const out = new Array(n).fill(null);
+  if (n < period) return out;
+  const tps = candles.map((c) => (c.high + c.low + c.close) / 3);
+
+  for (let i = period - 1; i < n; i++) {
+    let sum = 0;
+    for (let m = i - period + 1; m <= i; m++) sum += tps[m];
+    const mean = sum / period;
+    let devSum = 0;
+    for (let m = i - period + 1; m <= i; m++) devSum += Math.abs(tps[m] - mean);
+    const md = devSum / period;
+    out[i] = md > 0 ? (tps[i] - mean) / (0.015 * md) : 0;
+  }
+  return out;
+}
+
+export function calcOBV(candles) {
+  const n = candles.length;
+  const out = new Array(n).fill(null);
+  if (!n) return out;
+  let obv = 0;
+  out[0] = 0;
+  for (let i = 1; i < n; i++) {
+    const vol = Math.max(0, Number(candles[i].volume) || 0);
+    if (candles[i].close > candles[i - 1].close) obv += vol;
+    else if (candles[i].close < candles[i - 1].close) obv -= vol;
+    out[i] = obv;
+  }
+  return out;
+}
+
+export function computeAllIndicators(candles, emaPeriods = [5, 10, 20], interval = '1d', activeFlags = null) {
+  const computeAll = !activeFlags || typeof activeFlags !== 'object';
+  const need = (key) => computeAll || Boolean(activeFlags[key]);
   const closes = candles.map((c) => c.close);
-  const periodSet = new Set([5, 10, 20, 30, 50, 60, 120, 200]);
-  if (Array.isArray(emaPeriods)) {
+
+  const periodSet = new Set(computeAll ? [5, 10, 20, 30, 50, 60, 120, 200] : []);
+  if (need('ema') && Array.isArray(emaPeriods)) {
     for (const raw of emaPeriods) {
       const n = parseInt(raw, 10);
       if (Number.isFinite(n) && n >= 2 && n <= 500) periodSet.add(n);
     }
   }
   const emaMap = {};
-  for (const p of [...periodSet].sort((a, b) => a - b)) {
-    emaMap[p] = calcEMA(closes, p);
+  if (need('ema')) {
+    for (const p of [...periodSet].sort((a, b) => a - b)) {
+      emaMap[p] = calcEMA(closes, p);
+    }
   }
-  const smaMap = {
-    5: calcSMA(closes, 5),
-    10: calcSMA(closes, 10),
-    20: calcSMA(closes, 20),
-    50: calcSMA(closes, 50),
-    200: calcSMA(closes, 200)
-  };
+
+  const smaMap = need('sma')
+    ? {
+        5: calcSMA(closes, 5),
+        10: calcSMA(closes, 10),
+        20: calcSMA(closes, 20),
+        50: calcSMA(closes, 50),
+        100: calcSMA(closes, 100),
+        200: calcSMA(closes, 200)
+      }
+    : null;
+
   return {
     emaMap,
     smaMap,
-    ema5: emaMap[5],
-    ema10: emaMap[10],
-    ema20: emaMap[20],
-    ema30: emaMap[30],
-    ema50: emaMap[50],
-    ema60: emaMap[60],
-    ema120: emaMap[120],
-    ema200: emaMap[200],
-    boll: calcBollinger(candles, 20, 2),
-    macd: calcMACD(candles, 10, 21, 9),
-    rsi: calcRSI(candles, 14),
-    atr: calcATR(candles, 14),
-    luxSR: calcLuxAlgoSR(candles, 9, 9)
+    ema5: emaMap[5] || null,
+    ema10: emaMap[10] || null,
+    ema20: emaMap[20] || null,
+    ema30: emaMap[30] || null,
+    ema50: emaMap[50] || null,
+    ema60: emaMap[60] || null,
+    ema120: emaMap[120] || null,
+    ema200: emaMap[200] || null,
+    boll: need('boll') ? calcBollinger(candles, 20, 2) : null,
+    vwap: need('vwap') ? calcVWAP(candles, interval) : null,
+    sar: need('sar') ? calcParabolicSAR(candles, 0.02, 0.2) : null,
+    supertrend: need('supertrend') ? calcSuperTrend(candles, 10, 3) : null,
+    kc: need('kc') ? calcKeltnerChannels(candles, 20, 10, 2) : null,
+    macd: need('macd') ? calcMACD(candles, 10, 21, 9) : null,
+    rsi: need('rsi') ? calcRSI(candles, 14) : null,
+    kdj: need('kdj') ? calcKDJ(candles, 9, 3, 3) : null,
+    atr: need('atr') ? calcATR(candles, 14) : null,
+    cci: need('cci') ? calcCCI(candles, 20) : null,
+    obv: need('obv') ? calcOBV(candles) : null,
+    luxSR: need('luxSR') ? calcLuxAlgoSR(candles, 9, 9) : null
   };
 }

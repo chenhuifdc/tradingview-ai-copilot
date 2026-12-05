@@ -1,0 +1,1310 @@
+<!DOCTYPE html>
+<html lang="zh-CN" data-theme="light">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>ChartCopilot — 实时 K 线图表与 AI 副驾驶</title>
+  <meta name="description" content="实时多市场 K 线图表与自带 API Key 的 AI 副驾驶，支持自定义周期切换、自选股票管理、实时基本面数据看板与自动截屏画线标注。" />
+  <meta property="og:title" content="ChartCopilot — 实时 K 线图表与 AI 副驾驶" />
+  <meta property="og:description" content="实时多市场 K 线图表与自带 API Key 的 AI 副驾驶，支持自定义周期切换、自选股票管理、实时基本面数据看板与自动截屏画线标注。" />
+  <meta property="og:type" content="website" />
+  <meta name="twitter:card" content="summary_large_image" />
+  <link rel="stylesheet" href="/css/styles.css" />
+</head>
+<body>
+  <div class="app-shell">
+    <!-- ================= TOP TOOLBAR ================= -->
+    <header class="top-bar" role="banner">
+      <div class="top-bar-left">
+        <button id="symbolTriggerBtn" class="symbol-trigger" type="button" title="搜索股票名称或代码 (快捷键 /)">
+          <svg class="icon-16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+            <circle cx="11" cy="11" r="7"></circle>
+            <path d="M20 20l-3.8-3.8"></path>
+          </svg>
+          <span id="symbolTickerText" class="symbol-ticker">ALKALI</span>
+          <span id="symbolNameText" class="symbol-subname">碱金属有限公司</span>
+          <kbd class="kbd-hint">/</kbd>
+        </button>
+
+        <div class="tb-divider"></div>
+
+        <!-- Consolidated TradingView-Style Timeframe Dropdown Selector -->
+        <div class="dropdown-wrap timeframe-dropdown-wrap">
+          <button id="timeframeSelectBtn" class="tb-btn timeframe-btn" type="button" title="选择或自定义 K 线周期">
+            <span id="timeframeCurrentText">1 日</span>
+            <span class="caret">▾</span>
+          </button>
+          <div id="timeframeDropdown" class="dropdown-menu tv-timeframe-menu">
+            <div class="tv-tf-group">
+              <div class="tv-tf-group-title">分</div>
+              <button type="button" class="tv-tf-item tf-btn" data-interval="1m">1 分钟</button>
+              <button type="button" class="tv-tf-item tf-btn" data-interval="2m">2 分钟</button>
+              <button type="button" class="tv-tf-item tf-btn" data-interval="3m">3 分钟</button>
+              <button type="button" class="tv-tf-item tf-btn" data-interval="5m">5 分钟</button>
+              <button type="button" class="tv-tf-item tf-btn" data-interval="10m">10 分钟</button>
+              <button type="button" class="tv-tf-item tf-btn" data-interval="15m">15 分钟</button>
+              <button type="button" class="tv-tf-item tf-btn" data-interval="30m">30 分钟</button>
+              <button type="button" class="tv-tf-item tf-btn" data-interval="45m">45 分钟</button>
+            </div>
+
+            <div class="tv-tf-group">
+              <div class="tv-tf-group-title">小时</div>
+              <button type="button" class="tv-tf-item tf-btn" data-interval="1h">1 小时</button>
+              <button type="button" class="tv-tf-item tf-btn" data-interval="2h">2 小时</button>
+              <button type="button" class="tv-tf-item tf-btn" data-interval="3h">3 小时</button>
+              <button type="button" class="tv-tf-item tf-btn" data-interval="4h">4 小时</button>
+            </div>
+
+            <div class="tv-tf-group">
+              <div class="tv-tf-group-title">天</div>
+              <button type="button" class="tv-tf-item tf-btn active" data-interval="1d">1 日</button>
+              <button type="button" class="tv-tf-item tf-btn" data-interval="1w">1 周</button>
+              <button type="button" class="tv-tf-item tf-btn" data-interval="1M">1 月</button>
+              <button type="button" class="tv-tf-item tf-btn" data-interval="3M">3 月</button>
+              <button type="button" class="tv-tf-item tf-btn" data-interval="6M">6 月</button>
+              <button type="button" class="tv-tf-item tf-btn" data-interval="12M">12 月</button>
+            </div>
+
+            <div class="tv-tf-group tf-custom-section">
+              <div class="tv-tf-group-title">自定义周期</div>
+              <div id="customTfList" class="tf-custom-list"></div>
+              <form id="customTfForm" class="tf-custom-creator">
+                <input
+                  id="customTfValue"
+                  class="tf-custom-input"
+                  type="number"
+                  min="1"
+                  max="1440"
+                  step="1"
+                  placeholder="数值"
+                  aria-label="自定义周期数值"
+                />
+                <select id="customTfUnit" class="tf-custom-unit" aria-label="自定义周期单位">
+                  <option value="m">分钟</option>
+                  <option value="h">小时</option>
+                  <option value="d">日</option>
+                  <option value="w">周</option>
+                  <option value="M">月</option>
+                </select>
+                <button id="btnAddCustomTf" type="submit" class="tf-custom-add-btn">添加</button>
+              </form>
+              <div id="customTfError" class="tf-custom-error" hidden></div>
+            </div>
+          </div>
+        </div>
+
+        <div class="tb-divider"></div>
+
+        <!-- Indicators Menu -->
+        <div class="dropdown-wrap">
+          <button id="indicatorMenuBtn" class="tb-btn" type="button">
+            <svg class="icon-15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+              <path d="M3 17l6-6 4 4 8-8"></path>
+              <path d="M17 7h4v4"></path>
+            </svg>
+            <span>指标</span>
+          </button>
+          <div id="indicatorDropdown" class="dropdown-menu ind-dropdown-menu">
+            <div class="dropdown-title ind-group-title" data-ind-group="overlay">主图叠加指标</div>
+            <label class="dropdown-item">
+              <input type="checkbox" data-indicator-toggle="volume" checked />
+              <span>成交量 (Volume)</span>
+            </label>
+            <label class="dropdown-item">
+              <input type="checkbox" data-indicator-toggle="ema" />
+              <span id="emaMasterLabel">指数移动平均线 EMA</span>
+            </label>
+            <div id="emaPickerPanel" class="ema-picker-panel">
+              <div class="ema-picker-header">自主选择均线周期（与实时 K 线同步）</div>
+              <div id="emaPeriodGrid" class="ema-period-grid">
+                <button type="button" class="ema-chip" data-ema-period="5"><i class="ema-dot" style="background:#f59e0b"></i>5日</button>
+                <button type="button" class="ema-chip" data-ema-period="10"><i class="ema-dot" style="background:#06b6d4"></i>10日</button>
+                <button type="button" class="ema-chip" data-ema-period="20"><i class="ema-dot" style="background:#2962ff"></i>20日</button>
+                <button type="button" class="ema-chip" data-ema-period="30"><i class="ema-dot" style="background:#ec4899"></i>30日</button>
+                <button type="button" class="ema-chip" data-ema-period="50"><i class="ema-dot" style="background:#ff6d00"></i>50日</button>
+                <button type="button" class="ema-chip" data-ema-period="60"><i class="ema-dot" style="background:#10b981"></i>60日</button>
+                <button type="button" class="ema-chip" data-ema-period="120"><i class="ema-dot" style="background:#8b5cf6"></i>120日</button>
+                <button type="button" class="ema-chip" data-ema-period="200"><i class="ema-dot" style="background:#a855f7"></i>200日</button>
+              </div>
+              <div id="customEmaList" class="ema-custom-list"></div>
+              <div class="ema-custom-row">
+                <input id="customEmaInput" type="number" min="2" max="500" placeholder="自定义如 9 / 21 / 144" />
+                <button id="btnAddCustomEma" type="button" class="ema-add-btn">+ 添加</button>
+              </div>
+            </div>
+            <label class="dropdown-item">
+              <input type="checkbox" data-indicator-toggle="sma" checked />
+              <span>简单移动平均线 SMA (20/50/100/200)</span>
+            </label>
+            <label class="dropdown-item">
+              <input type="checkbox" data-indicator-toggle="boll" />
+              <span>布林带 Bollinger Bands (20, 2)</span>
+            </label>
+            <label class="dropdown-item">
+              <input type="checkbox" data-indicator-toggle="vwap" />
+              <span>成交量加权均价 VWAP</span>
+            </label>
+            <label class="dropdown-item">
+              <input type="checkbox" data-indicator-toggle="sar" />
+              <span>抛物线转向 Parabolic SAR (0.02, 0.2)</span>
+            </label>
+            <label class="dropdown-item">
+              <input type="checkbox" data-indicator-toggle="supertrend" />
+              <span>超级趋势 SuperTrend (10, 3)</span>
+            </label>
+            <label class="dropdown-item">
+              <input type="checkbox" data-indicator-toggle="kc" />
+              <span>肯特纳通道 Keltner Channels (20, 10, 2)</span>
+            </label>
+
+            <div class="dropdown-divider"></div>
+            <div class="dropdown-title ind-group-title" data-ind-group="osc">副图震荡指标</div>
+            <label class="dropdown-item">
+              <input type="checkbox" data-indicator-toggle="macd" checked />
+              <span>MACD (10, 21, 9)</span>
+            </label>
+            <label class="dropdown-item">
+              <input type="checkbox" data-indicator-toggle="rsi" />
+              <span>相对强弱指标 RSI (14)</span>
+            </label>
+            <label class="dropdown-item">
+              <input type="checkbox" data-indicator-toggle="kdj" />
+              <span>随机指标 KDJ (9, 3, 3)</span>
+            </label>
+            <label class="dropdown-item">
+              <input type="checkbox" data-indicator-toggle="atr" />
+              <span>平均真实波幅 ATR (14)</span>
+            </label>
+            <label class="dropdown-item">
+              <input type="checkbox" data-indicator-toggle="cci" />
+              <span>顺势指标 CCI (20)</span>
+            </label>
+            <label class="dropdown-item">
+              <input type="checkbox" data-indicator-toggle="obv" />
+              <span>能量潮 OBV</span>
+            </label>
+          </div>
+        </div>
+
+        <div id="topBarLayerDivider" class="tb-divider" hidden></div>
+
+        <!-- One-Click AI Technical Pattern Layer Toggle Bar (Inline right after Indicators) -->
+        <div id="chartLayerBar" class="chart-layer-bar" role="toolbar" aria-label="AI 技术形态图层开关" hidden>
+          <button type="button" class="chart-layer-btn active" data-chart-layer="zigzag" title="显示/隐藏红色波段高低点折线">
+            <i class="layer-dot" style="background:#e53935"></i><span class="chart-layer-label">波段折线</span>
+          </button>
+          <button type="button" class="chart-layer-btn active" data-chart-layer="trendlines" title="显示/隐藏上升/下降趋势线与平行通道">
+            <i class="layer-dot" style="background:#059669"></i><span class="chart-layer-label">趋势通道</span>
+          </button>
+          <button type="button" class="chart-layer-btn active" data-chart-layer="horizontalLevels" title="显示/隐藏多点确认的水平支撑位与阻力位">
+            <i class="layer-dot" style="background:#0d9488"></i><span class="chart-layer-label">支撑阻力</span>
+          </button>
+          <button type="button" class="chart-layer-btn active" data-chart-layer="patterns" title="显示/隐藏箱体、三角形、旗形、W底/M头、头肩等经典形态">
+            <i class="layer-dot" style="background:#2962ff"></i><span class="chart-layer-label">经典形态</span>
+          </button>
+          <button id="btnClearLayerOverlay" type="button" class="chart-layer-clear" title="清除图表画线">✕</button>
+        </div>
+      </div>
+
+      <div class="top-bar-right">
+        <select id="langSelect" class="lang-select" aria-label="图表语言" title="切换图表与标注语言（侧栏面板保持简体中文）">
+          <option value="zh-CN">🌐 简体中文</option>
+          <option value="zh-TW">🌐 繁體中文</option>
+          <option value="en">🌐 English</option>
+          <option value="ja">🌐 日本語</option>
+          <option value="ko">🌐 한국어</option>
+        </select>
+
+        <button id="btnThemeToggle" class="icon-btn" type="button" title="切换亮色 / 暗色主题">☾</button>
+
+        <!-- Hidden data-feed status holder (kept for programmatic status; not displayed) -->
+        <div id="liveStatusBadge" class="live-badge status-loading" hidden>
+          <span id="liveStatusText">连接中</span>
+        </div>
+      </div>
+    </header>
+
+    <!-- ================= MAIN WORKSPACE ================= -->
+    <div class="workspace-body">
+      <!-- Center Real-Time Chart Stage -->
+      <main class="chart-stage" aria-label="实时K线图表">
+        <!-- Top-Left TradingView OHLCV Legend HUD -->
+        <div class="chart-hud">
+          <div class="hud-row-main">
+            <span class="hud-dot"></span>
+            <h1 id="hudInstrumentTitle" class="hud-title">碱金属有限公司</h1>
+            <span id="hudExchangeBadge" class="hud-exchange">NSE</span>
+            <span id="hudDataStatusBadge" class="hud-data-status status-loading" data-feed-status="loading" style="display:none !important;">连接中</span>
+            <div id="hudOHLCV" class="hud-ohlcv"></div>
+          </div>
+          <div id="hudIndicatorLine" class="hud-row-ind"></div>
+        </div>
+
+        <!-- Independent DOM Overlay Watermark for Simulated Data -->
+        <div id="simulatedWatermark" class="simulated-watermark" data-watermark-visible="false" aria-hidden="true" hidden>
+          <div class="sim-watermark-diagonal">SIMULATED DATA · 模拟演示行情</div>
+          <div class="sim-watermark-banner">
+            <span class="sim-watermark-icon">⚠️</span>
+            <span id="simWatermarkText">当前为模拟演示数据（非真实市场行情），仅供演示参考</span>
+          </div>
+        </div>
+
+        <!-- Native Lightweight Charts Multi-Pane Container -->
+        <div id="lwcChartContainer" class="lwc-chart-container" aria-label="Lightweight Charts K线与MACD主副图容器"></div>
+
+        <!-- Floating Bottom-Center Zoom Controls -->
+        <div class="chart-zoom-controls">
+          <button id="btnZoomOut" type="button" title="缩小">−</button>
+          <button id="btnZoomIn" type="button" title="放大">+</button>
+          <button id="btnZoomReset" type="button" title="重置视角">重置</button>
+        </div>
+
+        <!-- TradingView-style Chart Bottom Bar -->
+        <div id="chartBottomBar" class="chart-bottom-bar">
+          <div class="chart-range-tabs" role="group" aria-label="K线时间范围">
+            <button type="button" class="range-tab" data-chart-range="1D">1D</button>
+            <button type="button" class="range-tab" data-chart-range="5D">5D</button>
+            <button type="button" class="range-tab" data-chart-range="1M">1M</button>
+            <button type="button" class="range-tab" data-chart-range="3M">3M</button>
+            <button type="button" class="range-tab" data-chart-range="6M">6M</button>
+            <button type="button" class="range-tab" data-chart-range="YTD">YTD</button>
+            <button type="button" class="range-tab active" data-chart-range="1Y">1Y</button>
+            <button type="button" class="range-tab" data-chart-range="5Y">5Y</button>
+            <button type="button" class="range-tab" data-chart-range="All">All</button>
+          </div>
+          <div class="chart-clock-wrap">
+            <span id="chartClockDisplay" class="chart-clock-text">--:--:--</span>
+            <select id="chartTzSelect" class="chart-tz-select" title="选择图表显示时区">
+              <option value="America/Los_Angeles">UTC-8 洛杉矶 (PST)</option>
+              <option value="America/Chicago">UTC-6 芝加哥 (CST)</option>
+              <option value="America/New_York">UTC-5 纽约 (EST)</option>
+              <option value="UTC">UTC+0 协调世界时</option>
+              <option value="Europe/London">UTC+0 伦敦 (GMT)</option>
+              <option value="Europe/Berlin">UTC+1 法兰克福 (CET)</option>
+              <option value="Europe/Zurich">UTC+1 苏黎世 (CET)</option>
+              <option value="Asia/Dubai">UTC+4 迪拜 (GST)</option>
+              <option value="Asia/Kolkata">UTC+5:30 孟买 (IST)</option>
+              <option value="Asia/Bangkok">UTC+7 曼谷 (ICT)</option>
+              <option value="Asia/Shanghai">UTC+8 北京/上海 (CST)</option>
+              <option value="Asia/Hong_Kong">UTC+8 香港 (HKT)</option>
+              <option value="Asia/Singapore">UTC+8 新加坡 (SGT)</option>
+              <option value="Asia/Tokyo">UTC+9 东京 (JST)</option>
+              <option value="Asia/Seoul">UTC+9 首尔 (KST)</option>
+              <option value="Australia/Sydney">UTC+10 悉尼 (AEST)</option>
+              <option value="Pacific/Auckland">UTC+12 奥克兰 (NZST)</option>
+            </select>
+          </div>
+        </div>
+      </main>
+
+      <!-- Resizer Handle -->
+      <div id="copilotResizer" class="panel-resizer" title="拖拽调整面板宽度"></div>
+
+      <!-- Right Drawer Pane 1: Watchlist (自选股票列表) -->
+      <aside id="watchlistPane" class="side-drawer-pane" aria-label="自选股票列表" style="display:none;">
+        <div class="drawer-header">
+          <div class="drawer-header-title">
+            <svg class="icon-16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+              <path d="M19 21l-7-5-7 5V5a2 2 0 0 1 2-2h10a2 2 0 0 1 2 2z"></path>
+            </svg>
+            <span>自选股票列表</span>
+          </div>
+          <div class="drawer-header-actions">
+            <button id="btnOpenSearchFromWl" class="copilot-head-btn" type="button" title="搜索并添加自选股票代码">+ 添加代码</button>
+            <button id="btnCloseWatchlist" class="copilot-icon-btn" type="button" title="收起面板">✕</button>
+          </div>
+        </div>
+        <div class="drawer-body wl-drawer-body">
+          <div class="wl-top-section">
+            <form id="wlQuickAddForm" class="wl-quick-add-row">
+              <input
+                id="wlQuickAddInput"
+                class="wl-quick-add-input"
+                type="text"
+                autocomplete="off"
+                placeholder="输入代码快速加入自选（如 NVDA、AAPL、BTCUSDT）"
+                aria-label="输入代码快速加入自选"
+              />
+              <button id="btnWlQuickAdd" class="wl-quick-add-btn" type="submit">添加</button>
+            </form>
+            <div class="tv-wl-table-head" aria-hidden="true">
+              <span class="tv-wl-col-sym">商品</span>
+              <span class="tv-wl-col-num">最新</span>
+              <span class="tv-wl-col-num">涨跌</span>
+              <span class="tv-wl-col-num">涨跌%</span>
+            </div>
+            <div id="drawerWatchlistList" class="drawer-watchlist-list tv-wl-list">
+              <!-- Populated dynamically via JS -->
+            </div>
+          </div>
+
+          <!-- Docked Bottom Watchlist Note Panel (TradingView style) -->
+          <div id="watchlistNotePanel" class="wl-bottom-note-panel" hidden>
+            <div class="wl-note-panel-head">
+              <div class="wl-note-panel-title-wrap">
+                <button id="btnCloseWlNote" type="button" class="wl-note-back-btn" title="收起笔记" aria-label="收起笔记">‹</button>
+                <span id="wlNotePanelAvatar" class="tv-wl-avatar">TC</span>
+                <span id="wlNotePanelTitle" class="wl-note-panel-title">笔记</span>
+              </div>
+              <button id="btnEditWlNote" type="button" class="wl-note-head-action" title="编辑笔记" aria-label="编辑笔记" aria-pressed="false">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" width="15" height="15">
+                  <path d="M12 20h9"></path>
+                  <path d="M16.5 3.5a2.12 2.12 0 0 1 3 3L7 19l-4 1 1-4L16.5 3.5z"></path>
+                </svg>
+              </button>
+            </div>
+            <div id="wlNoteViewBox" class="wl-note-view-box" role="button" tabindex="0" title="点击编辑笔记">
+              <div id="wlNoteViewText" class="wl-note-view-text"></div>
+              <div class="wl-note-view-meta">
+                <span id="wlNoteViewTime" class="wl-note-view-time"></span>
+                <span class="wl-note-edit-cue">点击编辑</span>
+              </div>
+            </div>
+            <div id="wlNoteEditBox" class="wl-note-edit-box" hidden>
+              <textarea id="wlNoteTextarea" class="tv-wl-note-input" rows="4" maxlength="500" placeholder="记录个股观察、目标价、关键支撑位或操作计划..."></textarea>
+              <div class="tv-wl-note-actions">
+                <div class="wl-note-edit-meta">
+                  <button id="btnClearWlNote" type="button" class="tv-wl-note-clear" hidden>删除笔记</button>
+                  <span id="wlNoteCharCount" class="wl-note-char-count">0/500</span>
+                </div>
+                <div class="tv-wl-note-btns">
+                  <button id="btnCancelWlNote" type="button" class="tv-wl-note-cancel">取消</button>
+                  <button id="btnSaveWlNote" type="button" class="tv-wl-note-save">保存笔记</button>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </aside>
+
+      <!-- Right Drawer Pane 2: Stock Fundamentals Dashboard (实时股票基础信息看板) -->
+      <aside id="fundamentalsPane" class="side-drawer-pane" aria-label="股票基础信息看板" style="display:none;">
+        <div class="drawer-header">
+          <div class="drawer-header-title">
+            <svg class="icon-16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+              <circle cx="12" cy="12" r="10"></circle>
+              <polyline points="12 6 12 12 16 14"></polyline>
+            </svg>
+            <span>股票基础信息看板</span>
+          </div>
+          <div class="drawer-header-actions">
+            <button id="btnRefreshFundamentals" class="copilot-icon-btn" type="button" title="刷新实时行情与基本面数据">↻</button>
+            <button id="btnCloseFundamentals" class="copilot-icon-btn" type="button" title="收起面板">✕</button>
+          </div>
+        </div>
+        <div id="fundamentalsBody" class="drawer-body fundamentals-body">
+          <div id="fundLoadingBar" class="fund-loading-bar" hidden>正在同步实时行情与基本面数据...</div>
+
+          <!-- 1. Header Price, Market Status & Inline Asset/Sector Profile -->
+          <div class="fund-head-card">
+            <div class="fund-symbol-row">
+              <span id="fundSymbol" class="fund-symbol">--</span>
+              <span id="fundExchange" class="inst-ex-badge">--</span>
+              <span id="fundMarketState" class="fund-market-state">--</span>
+            </div>
+            <div id="fundName" class="fund-name">--</div>
+            <div class="fund-price-row">
+              <span id="fundPrice" class="fund-price">--</span>
+              <span id="fundChange" class="fund-change">--</span>
+            </div>
+            <div class="fund-inline-profile">
+              <div class="fund-inline-row">
+                <span class="info-dim">资产类别</span>
+                <span id="fundAssetType" class="fund-inline-val">--</span>
+              </div>
+              <div id="fundSectorRow" class="fund-inline-row" hidden>
+                <span class="info-dim">所属板块 / 行业</span>
+                <span id="fundSectorVal" class="fund-inline-val">--</span>
+              </div>
+              <div id="fundSectorDetail" class="fund-sector-detail" hidden></div>
+            </div>
+          </div>
+
+          <!-- 2. Key Statistics (关键统计 — Matching Reference) -->
+          <div id="fundKeyStatsSection" class="fund-section">
+            <div class="fund-section-title">关键统计</div>
+            <div class="fund-kv-card">
+              <div class="fund-kv-row">
+                <span class="fund-kv-label">下一份财报</span>
+                <span id="fundNextEarnings" class="fund-kv-val">--</span>
+              </div>
+              <div class="fund-kv-row">
+                <span class="fund-kv-label">市值</span>
+                <span id="fundKeyMarketCap" class="fund-kv-val">--</span>
+              </div>
+              <div class="fund-kv-row">
+                <span class="fund-kv-label">股息收益率（指定）</span>
+                <span id="fundKeyDivYield" class="fund-kv-val">--</span>
+              </div>
+              <div class="fund-kv-row">
+                <span class="fund-kv-label">市盈率(TTM)</span>
+                <span id="fundKeyPeTtm" class="fund-kv-val">--</span>
+              </div>
+            </div>
+          </div>
+
+          <!-- 3. Real-Time Quote & Liquidity Metrics -->
+          <div class="fund-section">
+            <div class="fund-section-title">实时盘口与量价指标</div>
+            <div id="fundMetricsGrid" class="fund-metrics-grid">
+              <div class="fund-metric-item">
+                <span class="metric-label">今日开盘</span>
+                <span id="fundOpen" class="metric-val">--</span>
+              </div>
+              <div class="fund-metric-item">
+                <span class="metric-label">昨日收盘</span>
+                <span id="fundPrevClose" class="metric-val">--</span>
+              </div>
+              <div class="fund-metric-item">
+                <span class="metric-label">今日最高</span>
+                <span id="fundHigh" class="metric-val">--</span>
+              </div>
+              <div class="fund-metric-item">
+                <span class="metric-label">今日最低</span>
+                <span id="fundLow" class="metric-val">--</span>
+              </div>
+              <div class="fund-metric-item">
+                <span class="metric-label">实时成交量</span>
+                <span id="fundVol" class="metric-val">--</span>
+              </div>
+              <div class="fund-metric-item">
+                <span class="metric-label">20日均量 / 量比</span>
+                <span id="fundVolRatio" class="metric-val">--</span>
+              </div>
+              <div class="fund-metric-item">
+                <span class="metric-label">预估成交额</span>
+                <span id="fundTurnover" class="metric-val">--</span>
+              </div>
+              <div class="fund-metric-item">
+                <span class="metric-label">ATR(14) / 年化波动</span>
+                <span id="fundAtrVol" class="metric-val">--</span>
+              </div>
+            </div>
+          </div>
+
+          <!-- 4. Day & 52-Week Price Range Bars -->
+          <div class="fund-ranges-card">
+            <div class="fund-range-block">
+              <div class="fund-range-head">
+                <span class="fund-range-title">日内波动区间</span>
+                <span id="fundDayAmp" class="fund-range-note">振幅 --</span>
+              </div>
+              <div class="fund-range-track">
+                <div id="fundDayBarFill" class="fund-range-fill" style="width:0%"></div>
+                <div id="fundDayBarMarker" class="fund-range-marker" style="left:50%"></div>
+              </div>
+              <div class="fund-range-labels">
+                <span id="fundDayLowLabel">低 --</span>
+                <span id="fundDayHighLabel">高 --</span>
+              </div>
+            </div>
+
+            <div class="fund-range-block">
+              <div class="fund-range-head">
+                <span class="fund-range-title">52 周价格区间</span>
+                <span id="fund52wPosNote" class="fund-range-note">分位 --</span>
+              </div>
+              <div class="fund-range-track">
+                <div id="fund52wBarFill" class="fund-range-fill" style="width:0%"></div>
+                <div id="fund52wBarMarker" class="fund-range-marker" style="left:50%"></div>
+              </div>
+              <div class="fund-range-labels">
+                <span id="fund52wLowLabel">52W 低 --</span>
+                <span id="fund52wHighLabel">52W 高 --</span>
+              </div>
+            </div>
+          </div>
+
+          <!-- 5. Company Profile (公司基本概况) -->
+          <div id="fundCompanyProfileSection" class="fund-section">
+            <div class="fund-section-title">公司基本概况</div>
+            <div class="fund-kv-card">
+              <div class="fund-kv-row">
+                <span class="fund-kv-label">公司名称</span>
+                <span id="fundProfFullName" class="fund-kv-val fund-kv-wrap">--</span>
+              </div>
+              <div class="fund-kv-row">
+                <span class="fund-kv-label">国家 / 交易所</span>
+                <span id="fundProfCountry" class="fund-kv-val">--</span>
+              </div>
+              <div class="fund-kv-row">
+                <span class="fund-kv-label">员工人数</span>
+                <span id="fundProfEmployees" class="fund-kv-val">--</span>
+              </div>
+              <div class="fund-kv-row">
+                <span class="fund-kv-label">总股本</span>
+                <span id="fundProfShares" class="fund-kv-val">--</span>
+              </div>
+              <div class="fund-kv-row">
+                <span class="fund-kv-label">自由流通股比例</span>
+                <span id="fundProfFreeFloat" class="fund-kv-val">--</span>
+              </div>
+              <div id="fundProfSummary" class="fund-prof-summary" hidden></div>
+            </div>
+          </div>
+
+          <!-- 6. Capital Flow & Institutional / Promoter Holdings (资金动向) -->
+          <div id="fundCapitalFlowSection" class="fund-section">
+            <div class="fund-section-head">
+              <span class="fund-section-title">资金动向</span>
+              <span id="fundFlowStatusText" class="fund-section-sub">--</span>
+            </div>
+            <div class="fund-flow-card">
+              <div class="fund-flow-kpis">
+                <div class="fund-flow-kpi">
+                  <span class="metric-label">近5日量价净流入估算</span>
+                  <span id="fundFlowNet5d" class="metric-val">--</span>
+                </div>
+                <div class="fund-flow-kpi">
+                  <span class="metric-label">近10日量价净流入估算</span>
+                  <span id="fundFlowNet10d" class="metric-val">--</span>
+                </div>
+                <div class="fund-flow-kpi">
+                  <span class="metric-label">CMF (20) 资金流量</span>
+                  <span id="fundFlowCmf" class="metric-val">--</span>
+                </div>
+                <div class="fund-flow-kpi">
+                  <span class="metric-label">MFI (14) 资金强弱</span>
+                  <span id="fundFlowMfi" class="metric-val">--</span>
+                </div>
+              </div>
+              <div class="fund-flow-chart-head">
+                <span>近10个交易日量价净流入柱状估算</span>
+                <span id="fundFlowVolTag" class="fund-flow-vol-tag">常态</span>
+              </div>
+              <div id="fundCapitalFlowChart" class="fund-fin-svg-wrap"></div>
+              <div id="fundShareStructureBlock" class="fund-share-struct" hidden>
+                <div class="fund-share-head">
+                  <span>机构 / 控股股东锁定与自由流通结构</span>
+                </div>
+                <div class="fund-share-bar">
+                  <div id="fundLockedBar" class="fund-share-seg-locked" style="width:50%"></div>
+                  <div id="fundFloatBar" class="fund-share-seg-float" style="width:50%"></div>
+                </div>
+                <div class="fund-share-legend">
+                  <span><i class="legend-dot" style="background:#2962ff"></i>控股/机构锁定 <b id="fundLockedPct">--</b></span>
+                  <span><i class="legend-dot" style="background:#26c6da"></i>自由流通股 <b id="fundFloatPct">--</b></span>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <!-- 7. Dividends (股利和股息 — Matching Reference) -->
+          <div id="fundDividendsSection" class="fund-section">
+            <div class="fund-section-title">股利和股息</div>
+            <div class="fund-div-card">
+              <div class="fund-div-ring-wrap">
+                <div id="fundPayoutRing" class="fund-div-ring"></div>
+                <div class="fund-div-ring-caption"><i class="legend-dot" style="background:#f23645"></i>派息率(TTM)</div>
+              </div>
+              <div class="fund-kv-list-inline">
+                <div class="fund-kv-row">
+                  <span class="fund-kv-label">股息收益率TTM</span>
+                  <span id="fundDivYieldTtm" class="fund-kv-val">--</span>
+                </div>
+                <div class="fund-kv-row">
+                  <span class="fund-kv-label">最近每股派息金额</span>
+                  <span id="fundLastDivAmt" class="fund-kv-val">--</span>
+                </div>
+                <div class="fund-kv-row">
+                  <span class="fund-kv-label">最后除息日</span>
+                  <span id="fundLastExDate" class="fund-kv-val">--</span>
+                </div>
+                <div class="fund-kv-row">
+                  <span class="fund-kv-label">最后付款日期</span>
+                  <span id="fundLastPayDate" class="fund-kv-val">--</span>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <!-- 8. Income Statement Chart (损益表: 年度 / 季度) -->
+          <div id="fundIncomeSection" class="fund-section">
+            <div class="fund-fin-head">
+              <span class="fund-section-title">损益表</span>
+              <div class="fund-fin-tabs" data-fin-tabs="income">
+                <button type="button" class="fund-fin-tab" data-fin-stmt="income" data-fin-period="annual">年度</button>
+                <button type="button" class="fund-fin-tab active" data-fin-stmt="income" data-fin-period="quarterly">季度</button>
+              </div>
+            </div>
+            <div class="fund-fin-card">
+              <div id="fundIncomeChart" class="fund-fin-svg-wrap"></div>
+              <div class="fund-fin-legend">
+                <span><i class="legend-dot" style="background:#2962ff"></i>收入</span>
+                <span><i class="legend-dot" style="background:#26c6da"></i>净收入</span>
+                <span><i class="legend-dot" style="background:#ff7a00"></i>净利润率 %</span>
+              </div>
+            </div>
+          </div>
+
+          <!-- 9. Balance Sheet Chart (资产负债表: 年度 / 季度) -->
+          <div id="fundBalanceSection" class="fund-section">
+            <div class="fund-fin-head">
+              <span class="fund-section-title">资产负债表</span>
+              <div class="fund-fin-tabs" data-fin-tabs="balanceSheet">
+                <button type="button" class="fund-fin-tab" data-fin-stmt="balanceSheet" data-fin-period="annual">年度</button>
+                <button type="button" class="fund-fin-tab active" data-fin-stmt="balanceSheet" data-fin-period="quarterly">季度</button>
+              </div>
+            </div>
+            <div class="fund-fin-card">
+              <div id="fundBalanceChart" class="fund-fin-svg-wrap"></div>
+              <div class="fund-fin-legend">
+                <span><i class="legend-dot" style="background:#b388ff"></i>总资产</span>
+                <span><i class="legend-dot" style="background:#ffb300"></i>总负债</span>
+                <span><i class="legend-dot" style="background:#42a5f5"></i>负债与资产之比 %</span>
+              </div>
+            </div>
+          </div>
+
+          <!-- 10. Cash Flow Chart (现金流: 年度 / 季度) -->
+          <div id="fundCashFlowSection" class="fund-section">
+            <div class="fund-fin-head">
+              <span class="fund-section-title">现金流</span>
+              <div class="fund-fin-tabs" data-fin-tabs="cashFlow">
+                <button type="button" class="fund-fin-tab active" data-fin-stmt="cashFlow" data-fin-period="annual">年度</button>
+                <button type="button" class="fund-fin-tab" data-fin-stmt="cashFlow" data-fin-period="quarterly">季度</button>
+              </div>
+            </div>
+            <div class="fund-fin-card">
+              <div id="fundCashFlowChart" class="fund-fin-svg-wrap"></div>
+              <div class="fund-fin-legend">
+                <span><i class="legend-dot" style="background:#e040fb"></i>运营</span>
+                <span><i class="legend-dot" style="background:#2962ff"></i>投资</span>
+                <span><i class="legend-dot" style="background:#26a69a"></i>融资</span>
+              </div>
+            </div>
+          </div>
+
+          <!-- 11. Core Valuation or Crypto 24h Dynamic Section -->
+          <div id="fundValuationSection" class="fund-section" hidden>
+            <div id="fundValuationTitle" class="fund-section-title">核心估值指标</div>
+            <div id="fundValuationGrid" class="fund-metrics-grid"></div>
+          </div>
+
+          <!-- 12. Multi-Period Performance Returns -->
+          <div class="fund-section">
+            <div class="fund-section-title">阶段涨跌幅表现</div>
+            <div id="fundReturnsStrip" class="fund-returns-strip">
+              <div class="fund-ret-cell"><span class="fund-ret-label">5日</span><span id="fundRet5d" class="fund-ret-val">--</span></div>
+              <div class="fund-ret-cell"><span class="fund-ret-label">1月</span><span id="fundRet1m" class="fund-ret-val">--</span></div>
+              <div class="fund-ret-cell"><span class="fund-ret-label">3月</span><span id="fundRet3m" class="fund-ret-val">--</span></div>
+              <div class="fund-ret-cell"><span class="fund-ret-label">YTD</span><span id="fundRetYtd" class="fund-ret-val">--</span></div>
+              <div class="fund-ret-cell"><span class="fund-ret-label">1年</span><span id="fundRet1y" class="fund-ret-val">--</span></div>
+            </div>
+          </div>
+
+          <!-- 13. TradingView Technical Rating Summary -->
+          <div id="fundRatingSection" class="fund-section" hidden>
+            <div class="fund-section-title">综合技术评级</div>
+            <div class="fund-rating-card">
+              <div class="fund-rating-head">
+                <span id="fundRatingLabel" class="fund-rating-label">--</span>
+                <span id="fundRatingScore" class="fund-rating-score">--</span>
+              </div>
+              <div class="fund-rating-track">
+                <div class="fund-rating-seg is-strong-sell"></div>
+                <div class="fund-rating-seg is-sell"></div>
+                <div class="fund-rating-seg is-neutral"></div>
+                <div class="fund-rating-seg is-buy"></div>
+                <div class="fund-rating-seg is-strong-buy"></div>
+                <div id="fundRatingPointer" class="fund-rating-pointer" style="left:50%"></div>
+              </div>
+              <div class="fund-rating-ticks">
+                <span>强卖</span>
+                <span>卖出</span>
+                <span>中性</span>
+                <span>买入</span>
+                <span>强买</span>
+              </div>
+            </div>
+          </div>
+
+          <!-- 14. Technical Signals: RSI, MACD, EMA Alignment & Static S/R Display -->
+          <div class="fund-section">
+            <div class="fund-section-title">实时技术信号与关键价位</div>
+            <div class="fund-tech-card">
+              <div class="fund-tech-row">
+                <span class="fund-tech-label">RSI (14)</span>
+                <div class="fund-rsi-wrap">
+                  <div class="fund-rsi-bar">
+                    <div id="fundRsiFill" class="fund-rsi-fill" style="width:50%"></div>
+                  </div>
+                  <span id="fundRsiVal" class="fund-tech-val">--</span>
+                </div>
+              </div>
+              <div class="fund-tech-row">
+                <span class="fund-tech-label">MACD (12,26,9)</span>
+                <span id="fundMacdVal" class="fund-tech-val">--</span>
+              </div>
+              <div class="fund-tech-row">
+                <span class="fund-tech-label">均线结构</span>
+                <span id="fundMaAlign" class="fund-tech-val">--</span>
+              </div>
+
+              <div id="fundEmaTable" class="fund-ema-table"></div>
+
+              <div class="fund-sr-block">
+                <div class="fund-sr-row">
+                  <span class="fund-sr-label">关键支撑</span>
+                  <div id="fundSupportChips" class="fund-sr-chips"></div>
+                </div>
+                <div class="fund-sr-row">
+                  <span class="fund-sr-label">关键阻力</span>
+                  <div id="fundResistChips" class="fund-sr-chips"></div>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <!-- 15. Profitability & Financial Health Section -->
+          <div id="fundFinancialsSection" class="fund-section" hidden>
+            <div class="fund-section-title">财务与盈利能力 (TTM)</div>
+            <div id="fundFinancialsGrid" class="fund-metrics-grid"></div>
+          </div>
+        </div>
+      </aside>
+
+      <!-- Right Drawer Pane 3: AI Copilot -->
+      <aside id="copilotPane" class="copilot-pane" aria-label="人工智能副驾驶">
+        <div class="copilot-header">
+          <div class="copilot-header-title">
+            <svg class="icon-16 copilot-spark" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+              <path d="M12 3l1.9 4.6L18.5 9.5l-4.6 1.9L12 16l-1.9-4.6L5.5 9.5l4.6-1.9L12 3z"></path>
+            </svg>
+            <span>人工智能副驾驶</span>
+          </div>
+          <div class="copilot-header-actions">
+            <button id="btnNewChat" class="copilot-head-btn" type="button" title="新建对话">新聊天</button>
+            <button id="btnCopilotSettings" class="copilot-icon-btn" type="button" title="API Key 与模型设置">
+              <svg class="icon-15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                <circle cx="12" cy="12" r="3"></circle>
+                <path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9c.26.6.85 1 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"></path>
+              </svg>
+            </button>
+            <button id="btnCloseCopilot" class="copilot-icon-btn" type="button" title="收起副驾驶">✕</button>
+          </div>
+        </div>
+
+        <!-- Instrument Basic Info Card (Favorites removed per user request) -->
+        <div id="instrumentInfoCard" class="instrument-info-card">
+          <div class="inst-info-top">
+            <div class="inst-info-title">
+              <strong id="infoSymbol">--</strong>
+              <span id="infoExchangeBadge" class="inst-ex-badge">--</span>
+              <span id="infoName" class="inst-info-name">--</span>
+            </div>
+          </div>
+          <div class="inst-info-metrics">
+            <span id="infoPrice" class="inst-info-price">--</span>
+            <span id="infoChange" class="inst-info-chg">--</span>
+            <span id="infoMetaLine" class="inst-info-meta">O -- H -- L -- V --</span>
+          </div>
+        </div>
+
+        <div id="demoModeBanner" class="demo-mode-banner" style="display:none !important;" hidden>
+          <span class="demo-banner-icon">⚠️</span>
+          <span id="demoModeBannerText">当前为模拟数据</span>
+        </div>
+
+        <div class="copilot-body">
+          <!-- Welcome Empty State -->
+          <div id="copilotWelcome" class="copilot-welcome">
+            <h2 class="welcome-heading">您好，交易员，图表一直都在。我能帮您什么吗？</h2>
+            <p class="welcome-sub">支持使用内置免费智能模型或您自己的 DeepSeek / OpenAI / OpenRouter API Key，自动分析实时 K 线并在<strong>截屏图片</strong>与<strong>实时图表</strong>上同步画线标注。</p>
+
+            <div class="quick-prompts">
+              <button type="button" class="prompt-chip" data-quick-prompt="在此图表上标记关键支撑位和压力水平线，并在截屏上清晰标注价格">
+                <span class="spark-glyph">✦</span>
+                <span class="chip-text">在此图表上标记关键水平</span>
+              </button>
+              <button type="button" class="prompt-chip" data-quick-prompt="识别当前 K 线中的上升/下降趋势线与经典技术形态（三角形、通道、双底等），并标注突破目标">
+                <span class="spark-glyph">✦</span>
+                <span class="chip-text">识别技术形态与趋势线</span>
+              </button>
+              <button type="button" class="prompt-chip" data-quick-prompt="计划出入口：请结合支撑压力与 MACD/RSI 制定具体的入场价、止损位、止盈目标与盈亏比，并画在图表上">
+                <span class="spark-glyph">✦</span>
+                <span class="chip-text">计划出入口</span>
+              </button>
+              <button type="button" class="prompt-chip" data-quick-prompt="这张图表目前是看涨还是看跌？请结合价格结构、成交量与 MACD 给出明确结论并标注关键拐点">
+                <span class="spark-glyph">✦</span>
+                <span class="chip-text">这张图表是看涨还是看跌？</span>
+              </button>
+              <button type="button" class="prompt-chip" data-quick-prompt="请评价我目前的图表配置与风险位，检查是否存在假突破或背离信号">
+                <span class="spark-glyph">✦</span>
+                <span class="chip-text">请评价我目前的配置</span>
+              </button>
+              <button id="quickPromptDynamic" type="button" class="prompt-chip" data-quick-prompt="全面分析 ALKALI 的最新走势，标注关键支撑阻力位、趋势线与技术形态">
+                <span class="spark-glyph">✦</span>
+                <span class="chip-text">ALKALI 的最新技术走势如何？</span>
+              </button>
+            </div>
+          </div>
+
+          <!-- Chat Message Stream -->
+          <div id="copilotChatFeed" class="copilot-feed"></div>
+        </div>
+
+        <!-- Bottom Composer -->
+        <div class="copilot-composer-wrap">
+          <div class="composer-toggles">
+            <button id="btnAiAnalyzeNow" class="btn-ai-analyze-action" type="button" title="立即进行AI股票分析并同步画线">
+              <svg class="icon-14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                <path d="M12 3l1.9 4.6L18.5 9.5l-4.6 1.9L12 16l-1.9-4.6L5.5 9.5l4.6-1.9L12 3z"></path>
+              </svg>
+              <span>AI股票分析</span>
+            </button>
+            <label class="mini-toggle" title="自动截取当前图表并在图片上绘制 AI 标注">
+              <input id="chkAttachScreenshot" type="checkbox" checked />
+              <span>截屏标注图</span>
+            </label>
+            <label class="mini-toggle" title="同步在实时交互 K 线上绘制支撑阻力、趋势线与形态">
+              <input id="chkAutoDraw" type="checkbox" checked />
+              <span>同步画线到图表</span>
+            </label>
+            <input id="chkDemoMode" type="checkbox" style="display:none !important;" />
+          </div>
+          <div class="composer-box">
+            <textarea
+              id="copilotPromptInput"
+              rows="2"
+              placeholder="询问有关标的的任何内容（支持自动截屏画线）……"
+            ></textarea>
+            <div class="composer-footer">
+              <button id="modelSwitcherBtn" type="button" class="model-pill-btn" title="切换模型或配置 API Key">
+                <span id="activeModelText">内置智能识图画线模型 (免费)</span>
+                <span class="caret">▾</span>
+              </button>
+              <button id="btnSendPrompt" type="button" class="send-btn" title="发送分析请求 (Enter)">
+                <svg class="icon-15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4">
+                  <line x1="12" y1="19" x2="12" y2="5"></line>
+                  <polyline points="5 12 12 5 19 12"></polyline>
+                </svg>
+              </button>
+            </div>
+          </div>
+        </div>
+      </aside>
+
+      <!-- Right Drawer Pane 4: Price Alerts (价格警报管理) -->
+      <aside id="alertsPane" class="side-drawer-pane" aria-label="价格警报" style="display:none;">
+        <div class="drawer-header">
+          <div class="drawer-header-title">
+            <svg class="icon-16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+              <path d="M18 8a6 6 0 0 0-12 0c0 7-3 9-3 9h18s-3-2-3-9"></path>
+              <path d="M13.73 21a2 2 0 0 1-3.46 0"></path>
+            </svg>
+            <span>价格警报</span>
+          </div>
+          <div class="drawer-header-actions">
+            <button id="btnDrawerNewAlert" class="copilot-head-btn" type="button" title="创建新的价格警报">+ 创建警报</button>
+            <button id="btnCloseAlerts" class="copilot-icon-btn" type="button" title="收起面板">✕</button>
+          </div>
+        </div>
+        <div class="drawer-body alerts-drawer-body">
+          <div class="alerts-pane-section">
+            <div class="alerts-pane-subhead">
+              <span>运行中警报</span>
+              <span id="drawerAlertActiveCount" class="alerts-sub-count">0</span>
+            </div>
+            <div id="drawerAlertsList" class="drawer-alerts-list"></div>
+          </div>
+          <div id="triggeredAlertsSection" class="alerts-pane-section" hidden>
+            <div class="alerts-pane-subhead">
+              <span>最近触发记录</span>
+              <button id="btnClearAlertLog" type="button" class="alerts-clear-log-btn">清空</button>
+            </div>
+            <div id="triggeredAlertsList" class="triggered-alerts-list"></div>
+          </div>
+        </div>
+      </aside>
+
+      <!-- TradingView-style Right Dock Rail -->
+      <aside id="rightDockRail" class="right-dock-rail" aria-label="右侧快捷面板导航">
+        <button id="btnDockWatchlist" class="dock-btn" type="button" title="自选股票列表">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" class="dock-svg">
+            <path d="M19 21l-7-5-7 5V5a2 2 0 0 1 2-2h10a2 2 0 0 1 2 2z"></path>
+          </svg>
+          <span class="dock-tooltip">自选股票</span>
+        </button>
+        <button id="btnDockAlerts" class="dock-btn" type="button" title="价格警报">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" class="dock-svg">
+            <path d="M18 8a6 6 0 0 0-12 0c0 7-3 9-3 9h18s-3-2-3-9"></path>
+            <path d="M13.73 21a2 2 0 0 1-3.46 0"></path>
+          </svg>
+          <span id="alertCountBadge" class="dock-alert-badge" hidden>0</span>
+          <span class="dock-tooltip">价格警报</span>
+        </button>
+        <button id="btnDockFundamentals" class="dock-btn" type="button" title="股票基础信息看板">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" class="dock-svg">
+            <circle cx="12" cy="12" r="10"></circle>
+            <polyline points="12 6 12 12 16 14"></polyline>
+          </svg>
+          <span class="dock-tooltip">基础信息</span>
+        </button>
+        <button id="btnDockCopilot" class="dock-btn active" type="button" title="AI Copilot 智能副驾驶">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" class="dock-svg">
+            <path d="M12 3l1.9 4.6L18.5 9.5l-4.6 1.9L12 16l-1.9-4.6L5.5 9.5l4.6-1.9L12 3z"></path>
+          </svg>
+          <span class="dock-tooltip">AI Copilot</span>
+        </button>
+        <a id="btnDockBatch" class="dock-btn" href="/batch.html" title="印度股批量扫描中心与本地行情库">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" class="dock-svg">
+            <rect x="3" y="3" width="7" height="7" rx="1"></rect>
+            <rect x="14" y="3" width="7" height="7" rx="1"></rect>
+            <rect x="3" y="14" width="7" height="7" rx="1"></rect>
+            <rect x="14" y="14" width="7" height="7" rx="1"></rect>
+          </svg>
+          <span class="dock-tooltip">批量扫描</span>
+        </a>
+      </aside>
+    </div>
+  </div>
+
+  <!-- ================= MODAL 1: SYMBOL SEARCH ================= -->
+  <div id="symbolSearchModal" class="modal-backdrop" role="dialog" aria-modal="true" aria-labelledby="symbolSearchTitle">
+    <div class="modal-card modal-search">
+      <div class="modal-head">
+        <h3 id="symbolSearchTitle">商品代码搜索</h3>
+        <button id="symbolSearchClose" type="button" class="modal-close">✕</button>
+      </div>
+      <div class="search-input-row">
+        <svg class="icon-18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+          <circle cx="11" cy="11" r="7"></circle>
+          <path d="M20 20l-3.8-3.8"></path>
+        </svg>
+        <input
+          id="symbolSearchInput"
+          type="text"
+          autocomplete="off"
+          placeholder="输入股票代码或中/英/韩名称（如 RELIANCE.NS、005930.KS、三星、삼성전자、ALKALI、NVDA、BTCUSDT）..."
+        />
+      </div>
+      <div class="market-tabs" role="tablist">
+        <button type="button" class="mkt-tab active" data-market-tab="all">全部</button>
+        <button type="button" class="mkt-tab" data-market-tab="in">印股 NSE/BSE</button>
+        <button type="button" class="mkt-tab" data-market-tab="kr">韩股 KRX</button>
+        <button type="button" class="mkt-tab" data-market-tab="us">美股</button>
+        <button type="button" class="mkt-tab" data-market-tab="hk">港股</button>
+        <button type="button" class="mkt-tab" data-market-tab="cn">A 股</button>
+        <button type="button" class="mkt-tab" data-market-tab="crypto">加密货币</button>
+        <button type="button" class="mkt-tab" data-market-tab="forex">外汇 / 商品</button>
+      </div>
+      <div id="symbolSearchStatus" class="search-status-bar">加载中...</div>
+      <div id="symbolSearchResults" class="search-results-list"></div>
+    </div>
+  </div>
+
+  <!-- ================= MODAL 2: BYOK API KEY SETTINGS ================= -->
+  <div id="apiSettingsModal" class="modal-backdrop" role="dialog" aria-modal="true" aria-labelledby="apiSettingsTitle">
+    <div class="modal-card modal-settings">
+      <div class="modal-head">
+        <h3 id="apiSettingsTitle">AI 模型与自定义 API Key 设置 (BYOK)</h3>
+        <button id="btnCloseSettings" type="button" class="modal-close">✕</button>
+      </div>
+      <div class="modal-body-scroll">
+        <p class="settings-intro">
+          支持 DeepSeek 及所有 OpenAI 兼容接口。您的 API Key 仅保存在当前浏览器本地 <code>localStorage</code> 中，服务端仅作无状态转发以解决跨域问题，绝不落盘存储。
+        </p>
+
+        <div class="form-group">
+          <label class="form-label">快速选择服务商预设</label>
+          <div class="preset-grid">
+            <button type="button" class="preset-btn active" data-provider-preset="deepseek">DeepSeek 官方</button>
+            <button type="button" class="preset-btn" data-provider-preset="openai">OpenAI 官方</button>
+            <button type="button" class="preset-btn" data-provider-preset="openrouter">OpenRouter</button>
+            <button type="button" class="preset-btn" data-provider-preset="siliconflow">硅基流动</button>
+            <button type="button" class="preset-btn" data-provider-preset="ollama">本地 Ollama</button>
+            <button type="button" class="preset-btn" data-provider-preset="custom">自定义 HTTPS</button>
+          </div>
+          <div id="providerNote" class="form-hint"></div>
+        </div>
+
+        <div class="form-group">
+          <label class="form-label" for="inputApiKey">API Key</label>
+          <div class="input-with-btn">
+            <input id="inputApiKey" type="password" autocomplete="off" placeholder="sk-xxxxxxxxxxxxxxxxxxxxxxxx" />
+            <button id="btnToggleKeyVis" type="button" class="input-inline-btn">显示</button>
+          </div>
+        </div>
+
+        <div class="form-group">
+          <label class="form-label" for="inputBaseUrl">API Base URL（兼容 OpenAI /v1 规范）</label>
+          <input id="inputBaseUrl" type="text" placeholder="https://api.deepseek.com/v1" />
+        </div>
+
+        <div class="form-group">
+          <label class="form-label" for="inputModelName">模型 ID (Model)</label>
+          <input id="inputModelName" type="text" placeholder="deepseek-chat" />
+          <div id="modelQuickChips" class="model-chip-row"></div>
+        </div>
+
+        <div class="form-group">
+          <label class="vision-toggle-card">
+            <input id="chkEnableVision" type="checkbox" />
+            <div>
+              <div class="vision-title">启用多模态视觉识图（将图表截屏图片一并发送给 AI）</div>
+              <div class="vision-desc">GPT-4o / Claude 3.7 / Gemini / Qwen-VL 等视觉模型建议开启；DeepSeek-V3 / R1 纯文本模型请保持关闭（系统仍会自动发送精确 K 线数据并生成 AI 截屏标注图）。</div>
+            </div>
+          </label>
+        </div>
+
+        <div class="test-row">
+          <button id="btnTestApi" type="button" class="btn-secondary">测试 API 连接</button>
+          <span id="apiTestResult" class="api-test-result"></span>
+        </div>
+      </div>
+
+      <div class="modal-foot">
+        <button id="btnClearApiKey" type="button" class="btn-ghost-danger">清除 Key（切回演示引擎）</button>
+        <button id="btnSaveApiSettings" type="button" class="btn-primary">保存配置</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ================= MODAL 3: SCREENSHOT LIGHTBOX ================= -->
+  <div id="screenshotStudioModal" class="modal-backdrop" role="dialog" aria-modal="true" aria-labelledby="studioTitle">
+    <div class="modal-card modal-studio">
+      <div class="modal-head">
+        <h3 id="studioTitle">AI 标注截图</h3>
+        <div class="studio-head-actions">
+          <button id="studioCopy" type="button" class="btn-secondary">复制图片</button>
+          <button id="studioDownload" type="button" class="btn-primary">下载高清 PNG</button>
+          <button id="studioClose" type="button" class="modal-close">✕</button>
+        </div>
+      </div>
+      <div class="studio-canvas-stage">
+        <canvas id="studioCanvas"></canvas>
+      </div>
+    </div>
+  </div>
+
+  <!-- Right-Click Chart Context Menu -->
+  <div id="chartContextMenu" class="chart-context-menu" hidden>
+    <button id="ctxToggleWatchlist" type="button" class="ctx-menu-item">☆ 加入自选</button>
+    <button id="ctxCreateAlert" type="button" class="ctx-menu-item">🔔 在 <span id="ctxPriceLabel">--</span> 创建价格警报</button>
+    <div class="ctx-menu-divider"></div>
+
+    <!-- Dedicated AI Annotation Layers Submenu -->
+    <div id="ctxAiLayersWrap" class="ctx-submenu-wrap">
+      <button id="ctxAiLayersTrigger" type="button" class="ctx-menu-item ctx-submenu-trigger" aria-haspopup="true" aria-expanded="false">
+        <span class="ctx-submenu-trigger-left">
+          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <polygon points="12 2 2 7 12 12 22 7 12 2"></polygon>
+            <polyline points="2 12 12 17 22 12"></polyline>
+            <polyline points="2 17 12 22 22 17"></polyline>
+          </svg>
+          <span id="ctxAiLayersTitle">AI 标注图层</span>
+        </span>
+        <span class="ctx-submenu-arrow" aria-hidden="true">▸</span>
+      </button>
+
+      <div id="ctxAiLayersSubmenu" class="ctx-submenu-panel" role="menu" aria-label="AI 标注图层">
+        <div id="ctxLayersPresetHint" class="ctx-submenu-hint" hidden>将在下次 AI 分析画线时生效</div>
+
+        <div class="ctx-submenu-group" data-layer-group="core">
+          <div id="ctxGroupCoreTitle" class="ctx-menu-label">核心结构图层</div>
+          <label class="ctx-layer-check-item">
+            <input type="checkbox" data-ctx-layer="zigzag" checked />
+            <i class="ctx-layer-dot" style="background:#e53935"></i>
+            <span data-ctx-layer-text="zigzag">波段折线 (ZigZag)</span>
+          </label>
+          <label class="ctx-layer-check-item">
+            <input type="checkbox" data-ctx-layer="trendlines" checked />
+            <i class="ctx-layer-dot" style="background:#059669"></i>
+            <span data-ctx-layer-text="trendlines">趋势线与平行通道</span>
+          </label>
+          <label class="ctx-layer-check-item">
+            <input type="checkbox" data-ctx-layer="horizontalLevels" checked />
+            <i class="ctx-layer-dot" style="background:#0d9488"></i>
+            <span data-ctx-layer-text="horizontalLevels">水平支撑 / 阻力位</span>
+          </label>
+        </div>
+
+        <div class="ctx-menu-divider"></div>
+
+        <div class="ctx-submenu-group" data-layer-group="patterns">
+          <div id="ctxGroupPatternTitle" class="ctx-menu-label">经典形态细分</div>
+          <label class="ctx-layer-check-item">
+            <input type="checkbox" data-ctx-layer="patternTriangles" checked />
+            <i class="ctx-layer-dot" style="background:#2962ff"></i>
+            <span data-ctx-layer-text="patternTriangles">三角形整理</span>
+          </label>
+          <label class="ctx-layer-check-item">
+            <input type="checkbox" data-ctx-layer="patternBox" checked />
+            <i class="ctx-layer-dot" style="background:#3b82f6"></i>
+            <span data-ctx-layer-text="patternBox">矩形箱体</span>
+          </label>
+          <label class="ctx-layer-check-item">
+            <input type="checkbox" data-ctx-layer="patternFlags" checked />
+            <i class="ctx-layer-dot" style="background:#6366f1"></i>
+            <span data-ctx-layer-text="patternFlags">旗形整理</span>
+          </label>
+          <label class="ctx-layer-check-item">
+            <input type="checkbox" data-ctx-layer="patternReversals" checked />
+            <i class="ctx-layer-dot" style="background:#7e57c2"></i>
+            <span data-ctx-layer-text="patternReversals">反转形态</span>
+          </label>
+        </div>
+
+        <div class="ctx-menu-divider"></div>
+
+        <div class="ctx-submenu-group" data-layer-group="sensitivity">
+          <div id="ctxGroupSensitivityTitle" class="ctx-menu-label">波段折线灵敏度</div>
+          <div class="ctx-zz-seg" role="group" aria-label="ZigZag Sensitivity">
+            <button type="button" class="ctx-zz-seg-btn" data-zz-sensitivity="loose">宽松</button>
+            <button type="button" class="ctx-zz-seg-btn active" data-zz-sensitivity="standard">标准</button>
+            <button type="button" class="ctx-zz-seg-btn" data-zz-sensitivity="fine">精细</button>
+          </div>
+        </div>
+
+        <div class="ctx-menu-divider"></div>
+
+        <div class="ctx-submenu-foot">
+          <button id="btnCtxLayersAll" type="button" class="ctx-submenu-foot-btn">全部显示</button>
+          <button id="btnCtxLayersZigzagOnly" type="button" class="ctx-submenu-foot-btn">仅看波段折线</button>
+        </div>
+      </div>
+    </div>
+
+    <div class="ctx-menu-divider"></div>
+    <div id="ctxColorGroupTitle" class="ctx-menu-label">蜡烛图涨跌配色</div>
+    <button id="ctxColorIntl" type="button" class="ctx-menu-item ctx-color-opt active" data-candle-scheme="intl">
+      <span class="ctx-swatch-pair"><i class="sw-g"></i><i class="sw-r"></i></span>
+      <span class="ctx-color-text">绿涨红跌</span>
+      <span class="ctx-check">✓</span>
+    </button>
+    <button id="ctxColorCn" type="button" class="ctx-menu-item ctx-color-opt" data-candle-scheme="cn">
+      <span class="ctx-swatch-pair"><i class="sw-r"></i><i class="sw-g"></i></span>
+      <span class="ctx-color-text">红涨绿跌</span>
+      <span class="ctx-check">✓</span>
+    </button>
+    <div class="ctx-menu-divider"></div>
+    <button id="ctxResetChart" type="button" class="ctx-menu-item">↺ 重置图表</button>
+    <button id="ctxClearAi" type="button" class="ctx-menu-item">✕ 清除 AI 标注</button>
+  </div>
+
+  <!-- TradingView-style Create Price Alert Modal (Screenshot 2 design) -->
+  <div id="alertModal" class="modal-backdrop" role="dialog" aria-modal="true" aria-hidden="true">
+    <div class="modal-card tv-alert-modal-card">
+      <div class="tv-alert-head">
+        <div class="tv-alert-title-row">
+          <h3 class="tv-alert-heading">在创建警报</h3>
+          <div class="tv-alert-sym-pill">
+            <span id="alertModalAvatar" class="tv-alert-avatar">IR</span>
+            <span id="alertModalSymbol" class="tv-alert-sym-text">--</span>
+          </div>
+        </div>
+        <button id="btnCloseAlertModal" class="tv-alert-close" type="button" title="关闭">✕</button>
+      </div>
+
+      <div class="tv-alert-body">
+        <div class="tv-alert-row tv-alert-row-top">
+          <div class="tv-alert-label">条件</div>
+          <div class="tv-alert-controls">
+            <select id="alertSourceSelect" class="tv-alert-select" aria-label="监控源">
+              <option value="price">价格</option>
+            </select>
+            <select id="alertConditionSelect" class="tv-alert-select" aria-label="触发条件">
+              <option value="crossing">⇄ 穿过</option>
+              <option value="crossing_up">↗ 上穿</option>
+              <option value="crossing_down">↘ 下穿</option>
+              <option value="greater">＞ 大于</option>
+              <option value="less">＜ 小于</option>
+            </select>
+            <div class="tv-alert-value-pair">
+              <div class="tv-alert-static-box">值</div>
+              <input id="alertPriceInput" class="tv-alert-num-input" type="number" step="0.01" placeholder="输入价格" />
+            </div>
+          </div>
+        </div>
+
+        <div class="tv-alert-divider"></div>
+
+        <div class="tv-alert-row">
+          <label class="tv-alert-label" for="alertTriggerSelect">触发</label>
+          <div class="tv-alert-inline-field">
+            <select id="alertTriggerSelect" class="tv-alert-ghost-select">
+              <option value="once">仅一次</option>
+              <option value="every">每次</option>
+            </select>
+          </div>
+        </div>
+
+        <div class="tv-alert-row">
+          <label class="tv-alert-label" for="alertExpiryInput">到期时间</label>
+          <div class="tv-alert-inline-field">
+            <input id="alertExpiryInput" class="tv-alert-datetime" type="datetime-local" />
+          </div>
+        </div>
+
+        <div class="tv-alert-row">
+          <label class="tv-alert-label" for="alertMessageInput">消息</label>
+          <div class="tv-alert-inline-field">
+            <input id="alertMessageInput" class="tv-alert-msg-input" type="text" placeholder="例如：IRFC 穿过 80.80" />
+          </div>
+        </div>
+
+        <div class="tv-alert-row">
+          <div class="tv-alert-label">通知</div>
+          <div class="tv-alert-inline-field tv-alert-notify-row">
+            <label class="tv-alert-notify-check">
+              <input id="alertStrongPopupCheck" type="checkbox" checked />
+              <span>App 强弹窗</span>
+            </label>
+            <label class="tv-alert-notify-check">
+              <input id="alertSoundCheck" type="checkbox" checked />
+              <span>提示音</span>
+            </label>
+          </div>
+        </div>
+      </div>
+
+      <div class="tv-alert-foot">
+        <button id="btnCancelAlert" type="button" class="tv-alert-cancel-btn">取消</button>
+        <button id="btnSubmitAlert" type="button" class="tv-alert-submit-btn">创建警报</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Strong Alert Trigger Popup Modal (强弹窗提醒) -->
+  <div id="alertStrongModal" class="modal-backdrop strong-alert-backdrop" role="alertdialog" aria-modal="true" aria-labelledby="strongAlertTitle">
+    <div class="modal-card strong-alert-card">
+      <div class="strong-alert-header">
+        <div class="strong-alert-bell-ring">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" width="26" height="26">
+            <path d="M18 8a6 6 0 0 0-12 0c0 7-3 9-3 9h18s-3-2-3-9"></path>
+            <path d="M13.73 21a2 2 0 0 1-3.46 0"></path>
+          </svg>
+        </div>
+        <div>
+          <div class="strong-alert-kicker">实时价格警报触发</div>
+          <h3 id="strongAlertTitle" class="strong-alert-title">--</h3>
+        </div>
+      </div>
+      <div class="strong-alert-body">
+        <div class="strong-alert-price-banner">
+          <div class="strong-alert-metric">
+            <span class="sa-label">触发现价</span>
+            <strong id="strongAlertPrice" class="sa-price">--</strong>
+          </div>
+          <div class="strong-alert-metric">
+            <span class="sa-label">触发条件</span>
+            <strong id="strongAlertCond" class="sa-cond">--</strong>
+          </div>
+        </div>
+        <div id="strongAlertMessage" class="strong-alert-msg">--</div>
+        <div id="strongAlertTime" class="strong-alert-time">--</div>
+      </div>
+      <div class="strong-alert-foot">
+        <button id="btnStrongAlertJump" type="button" class="btn-secondary">切换到该标的</button>
+        <button id="btnStrongAlertAck" type="button" class="tv-alert-submit-btn">我知道了</button>
+      </div>
+    </div>
+  </div>
+
+  <div id="alertToastContainer" class="alert-toast-container"></div>
+
+  <script src="/vendor/lightweight-charts.standalone.production.js"></script>
+  <script type="module" src="/js/app.js"></script>
+</body>
+</html>

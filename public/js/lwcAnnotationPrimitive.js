@@ -11,84 +11,113 @@
  */
 
 import { formatPrice } from './indicators.js';
+import { getChartAnnotationLexicon } from './i18n.js';
 
 export const ANNOTATION_STYLE_CONFIG = {
   limits: {
     maxSupports: 2,
     maxResistances: 2,
-    maxTrendlines: 1,
-    maxPatterns: 1,
+    maxTrendlines: 2,
+    maxChannels: 1,
+    maxPatterns: 2,
     maxSignals: 2,
-    maxRayExtendBars: 12
+    maxRayExtendBars: 14
   },
   geometry: {
-    lineWidthCss: 1.5,
-    strongLineWidthCss: 2,
-    anchorDotRadiusCss: 3,
-    minLabelGapCss: 20,
-    labelHeightCss: 17,
-    labelPaddingXCss: 6,
-    labelRightMarginCss: 4,
-    plotVerticalPadCss: 14
+    lineWidthCss: 1.35,
+    strongLineWidthCss: 1.85,
+    zigzagLineWidthCss: 1.8,
+    anchorDotRadiusCss: 3.1,
+    minLabelGapCss: 22,
+    labelHeightCss: 18,
+    labelPaddingXCss: 7,
+    labelRightMarginCss: 5,
+    plotVerticalPadCss: 16
   },
   palette: {
     light: {
-      // Distinct from candles (#089981/#f23645), volume, and default EMAs (#f59e0b/#06b6d4/#2962ff)
-      supportLine: '#047857',
-      supportZoneFill: 'rgba(4, 120, 87, 0.10)',
-      supportLabelBg: '#047857',
+      zigzagLine: '#e53935',
+      zigzagDot: '#d32f2f',
+      supportLine: '#0d9488',
+      supportZoneFill: 'rgba(13, 148, 136, 0.08)',
+      supportZoneEdge: 'rgba(13, 148, 136, 0.24)',
+      supportLabelBg: '#0f766e',
       supportLabelText: '#ffffff',
-      resistanceLine: '#be123c',
-      resistanceZoneFill: 'rgba(190, 18, 60, 0.10)',
+      resistanceLine: '#e11d48',
+      resistanceZoneFill: 'rgba(225, 29, 72, 0.08)',
+      resistanceZoneEdge: 'rgba(225, 29, 72, 0.24)',
       resistanceLabelBg: '#be123c',
       resistanceLabelText: '#ffffff',
-      trendlineLine: '#6d28d9',
-      trendlineRay: 'rgba(109, 40, 217, 0.72)',
-      trendlineLabelBg: '#6d28d9',
-      trendlineLabelText: '#ffffff',
-      patternLine: '#3730a3',
-      patternFill: 'rgba(55, 48, 163, 0.09)',
-      patternLabelBg: '#3730a3',
-      patternLabelText: '#ffffff',
-      signalBull: '#0f766e',
-      signalBear: '#9f1239',
+      neckline: '#2962ff',
+      necklineLabelBg: '#1d4ed8',
+      necklineLabelText: '#ffffff',
+      trendlineUp: '#059669',
+      trendlineDown: '#dc2626',
+      trendlineLine: '#2563eb',
+      trendlineRay: 'rgba(37, 99, 235, 0.55)',
+      trendlineGlassBg: 'rgba(255, 255, 255, 0.94)',
+      trendlineLabelBg: '#1d4ed8',
+      trendlineLabelText: '#1e3a8a',
+      channelFill: 'rgba(41, 98, 255, 0.065)',
+      channelUpper: '#e11d48',
+      channelLower: '#059669',
+      patternLine: '#2962ff',
+      patternUpper: '#e11d48',
+      patternLower: '#059669',
+      patternFillTop: 'rgba(41, 98, 255, 0.11)',
+      patternFillBot: 'rgba(41, 98, 255, 0.02)',
+      patternFill: 'rgba(41, 98, 255, 0.065)',
+      patternGlassBg: 'rgba(255, 255, 255, 0.94)',
+      patternLabelBg: '#1d4ed8',
+      patternLabelText: '#1e3a8a',
+      signalBull: '#059669',
+      signalBear: '#dc2626',
+      anchorFill: '#ffffff',
       anchorStroke: '#ffffff',
-      leaderLine: 'rgba(71, 85, 105, 0.55)'
+      leaderLine: 'rgba(100, 116, 139, 0.45)'
     },
     dark: {
-      supportLine: '#34d399',
-      supportZoneFill: 'rgba(52, 211, 153, 0.13)',
-      supportLabelBg: '#065f46',
-      supportLabelText: '#ecfdf5',
+      zigzagLine: '#ef5350',
+      zigzagDot: '#f87171',
+      supportLine: '#2dd4bf',
+      supportZoneFill: 'rgba(45, 212, 191, 0.10)',
+      supportZoneEdge: 'rgba(45, 212, 191, 0.26)',
+      supportLabelBg: '#0f766e',
+      supportLabelText: '#f0fdfa',
       resistanceLine: '#fb7185',
-      resistanceZoneFill: 'rgba(251, 113, 133, 0.13)',
-      resistanceLabelBg: '#9f1239',
+      resistanceZoneFill: 'rgba(251, 113, 133, 0.10)',
+      resistanceZoneEdge: 'rgba(251, 113, 133, 0.26)',
+      resistanceLabelBg: '#be123c',
       resistanceLabelText: '#fff1f2',
-      trendlineLine: '#a78bfa',
-      trendlineRay: 'rgba(167, 139, 250, 0.78)',
-      trendlineLabelBg: '#5b21b6',
-      trendlineLabelText: '#f5f3ff',
-      patternLine: '#818cf8',
-      patternFill: 'rgba(129, 140, 248, 0.12)',
-      patternLabelBg: '#312e81',
-      patternLabelText: '#eef2ff',
-      signalBull: '#2dd4bf',
-      signalBear: '#fda4af',
+      neckline: '#60a5fa',
+      necklineLabelBg: '#2563eb',
+      necklineLabelText: '#eff6ff',
+      trendlineUp: '#34d399',
+      trendlineDown: '#f87171',
+      trendlineLine: '#60a5fa',
+      trendlineRay: 'rgba(96, 165, 250, 0.6)',
+      trendlineGlassBg: 'rgba(19, 23, 34, 0.90)',
+      trendlineLabelBg: '#2563eb',
+      trendlineLabelText: '#dbeafe',
+      channelFill: 'rgba(96, 165, 250, 0.09)',
+      channelUpper: '#fb7185',
+      channelLower: '#34d399',
+      patternLine: '#60a5fa',
+      patternUpper: '#fb7185',
+      patternLower: '#34d399',
+      patternFillTop: 'rgba(96, 165, 250, 0.14)',
+      patternFillBot: 'rgba(96, 165, 250, 0.03)',
+      patternFill: 'rgba(96, 165, 250, 0.085)',
+      patternGlassBg: 'rgba(19, 23, 34, 0.90)',
+      patternLabelBg: '#2563eb',
+      patternLabelText: '#dbeafe',
+      signalBull: '#34d399',
+      signalBear: '#f87171',
+      anchorFill: '#131722',
       anchorStroke: '#131722',
-      leaderLine: 'rgba(148, 163, 184, 0.55)'
+      leaderLine: 'rgba(148, 163, 184, 0.45)'
     }
   }
-};
-
-const PATTERN_LABELS = {
-  double_bottom: { zh: '双底 W底', en: 'Double Bottom' },
-  double_top: { zh: '双顶 M头', en: 'Double Top' },
-  head_and_shoulders_top: { zh: '头肩顶', en: 'H&S Top' },
-  head_and_shoulders_bottom: { zh: '头肩底', en: 'Inv H&S' },
-  ascending_triangle: { zh: '上升三角形', en: 'Asc Triangle' },
-  descending_triangle: { zh: '下降三角形', en: 'Desc Triangle' },
-  symmetrical_triangle: { zh: '对称三角形', en: 'Sym Triangle' },
-  box_range: { zh: '震荡箱体', en: 'Box Range' }
 };
 
 /**
@@ -135,45 +164,6 @@ export function clipSegmentToRect(x1, y1, x2, y2, minX, minY, maxX, maxY) {
     x2: x1 + t1 * dx,
     y2: y1 + t1 * dy
   };
-}
-
-/**
- * Deterministic two-pass collision avoidance for right-axis price labels.
- * Enforces a minimum vertical spacing `minGap` while keeping every label within [minY, maxY].
- */
-export function resolveNonOverlappingLabels(items, { minGap = 20, minY = 12, maxY = 400 } = {}) {
-  if (!Array.isArray(items) || items.length === 0) return [];
-  const sorted = items
-    .map((item) => ({
-      ...item,
-      y: Math.max(minY, Math.min(maxY, item.targetY))
-    }))
-    .sort((a, b) => a.targetY - b.targetY || String(a.id || '').localeCompare(String(b.id || '')));
-
-  // Pass 1: push downward to enforce minimum gap
-  for (let i = 1; i < sorted.length; i++) {
-    if (sorted[i].y < sorted[i - 1].y + minGap) {
-      sorted[i].y = sorted[i - 1].y + minGap;
-    }
-  }
-
-  // Pass 2: if bottom overflows maxY, pull upward while preserving minimum gap
-  const lastIdx = sorted.length - 1;
-  if (sorted[lastIdx].y > maxY) {
-    sorted[lastIdx].y = maxY;
-    for (let i = lastIdx - 1; i >= 0; i--) {
-      if (sorted[i].y > sorted[i + 1].y - minGap) {
-        sorted[i].y = sorted[i + 1].y - minGap;
-      }
-    }
-  }
-
-  // Final bounds clamp
-  for (let i = 0; i < sorted.length; i++) {
-    sorted[i].y = Math.max(minY, Math.min(maxY, sorted[i].y));
-  }
-
-  return sorted;
 }
 
 const RUPEE_GLYPH_FONT = '600 18px ui-monospace, SFMono-Regular, Menlo, Consolas, monospace';
@@ -280,11 +270,12 @@ export function buildAnnotationsFromPatternEngine(engineResult, options = {}) {
   if (!engineResult || typeof engineResult !== 'object') {
     return {
       source: 'patternEngine',
+      zigzag: [],
       horizontalLevels: [],
       trendlines: [],
+      channels: [],
       patterns: [],
-      signals: [],
-      tradePlan: null
+      signals: []
     };
   }
 
@@ -299,7 +290,8 @@ export function buildAnnotationsFromPatternEngine(engineResult, options = {}) {
   const currencyPrefix = requestedPrefix === '₹'
     ? resolveInrCurrencyPrefix({ fontFamily: options.labelFontFamily, createCanvas: options.createCanvas })
     : requestedPrefix;
-  const isEn = String(options.lang || 'zh-CN').toLowerCase().startsWith('en');
+  const lang = options.lang || 'zh-CN';
+  const lex = getChartAnnotationLexicon(lang);
   const visibleStart = Number.isFinite(options.visibleStart) ? options.visibleStart : null;
   const visibleEnd = Number.isFinite(options.visibleEnd) ? options.visibleEnd : null;
   const selectedIds = Array.isArray(options.selectedIds) && options.selectedIds.length
@@ -331,10 +323,31 @@ export function buildAnnotationsFromPatternEngine(engineResult, options = {}) {
   };
 
   // 1) Horizontal Supports (<= maxSupports) & Resistances (<= maxResistances), ordered by score desc
-  const rawSupports = filterSelected(engineResult.supportResistance?.supports || []);
-  const rawResistances = filterSelected(engineResult.supportResistance?.resistances || []);
-  const topSupports = rawSupports.slice(0, limits.maxSupports);
-  const topResistances = rawResistances.slice(0, limits.maxResistances);
+  // Strictly enforce >= 2 distinct swing touches AND prefer levels with touches inside the visible viewport
+  const isMultiTouchLevel = (lvl) =>
+    Boolean(lvl && ((Number(lvl.touches) >= 2) || (Array.isArray(lvl.anchors) && lvl.anchors.length >= 2)));
+  const hasVisibleAnchor = (lvl) => {
+    if (visibleStart === null || visibleEnd === null) return true;
+    if (Array.isArray(lvl.anchors) && lvl.anchors.length) {
+      return lvl.anchors.some((a) => {
+        const gIdx = (a.index ?? 0) + indexOffset;
+        return gIdx >= visibleStart - 12 && gIdx <= visibleEnd + 12;
+      });
+    }
+    return overlapsVisible(lvl.startIndex, lvl.endIndex);
+  };
+  const pickViewportFirstLevels = (list, maxCount) => {
+    const inView = list.filter(hasVisibleAnchor);
+    const outView = list.filter((l) => !hasVisibleAnchor(l));
+    return [...inView, ...outView].slice(0, maxCount);
+  };
+  const rawSupports = filterSelected(engineResult.supportResistance?.supports || []).filter(isMultiTouchLevel);
+  const rawResistances = filterSelected(engineResult.supportResistance?.resistances || []).filter(isMultiTouchLevel);
+  // Label in institutional price-proximity order: R1 = nearest resistance above price (ascending), S1 = nearest support below price (descending)
+  const topSupports = pickViewportFirstLevels(rawSupports, limits.maxSupports)
+    .sort((a, b) => b.price - a.price);
+  const topResistances = pickViewportFirstLevels(rawResistances, limits.maxResistances)
+    .sort((a, b) => a.price - b.price);
 
   const horizontalLevels = [];
   topResistances.forEach((r, idx) => {
@@ -391,14 +404,25 @@ export function buildAnnotationsFromPatternEngine(engineResult, options = {}) {
     });
   });
 
-  // 2) Trendlines (<= maxTrendlines = 1), preferring in-viewport candidates first when visible range is set
+  // 2) Trendlines (<= maxTrendlines), preferring in-viewport active trendlines and at most 1 per direction
   const rawTrendlines = filterSelected(engineResult.trendlines || []);
   const visibleTrendlines = rawTrendlines.filter((tl) => overlapsVisible(tl.startIndex, tl.endIndex));
-  const pickedTrendlines = (visibleTrendlines.length ? visibleTrendlines : rawTrendlines).slice(0, limits.maxTrendlines);
+  const tlPool = visibleTrendlines.length ? visibleTrendlines : rawTrendlines;
+  const pickedTrendlines = [];
+  const seenRoles = new Set();
+  for (const tl of tlPool) {
+    if (pickedTrendlines.length >= limits.maxTrendlines) break;
+    if (seenRoles.has(tl.role) && tlPool.some((other) => other.role !== tl.role)) continue;
+    pickedTrendlines.push(tl);
+    seenRoles.add(tl.role);
+  }
 
   const trendlines = pickedTrendlines.map((tl) => {
     const startAnchor = mapAnchor(tl.startAnchor || { index: tl.startIndex, time: tl.startTime, price: tl.startPrice });
     const endAnchor = mapAnchor(tl.endAnchor || { index: tl.endIndex, time: tl.endTime, price: tl.endPrice });
+    const mappedTouches = (Array.isArray(tl.touchAnchors) && tl.touchAnchors.length ? tl.touchAnchors : [startAnchor, endAnchor])
+      .map(mapAnchor)
+      .filter(Boolean);
     const isUp = tl.role === 'support';
     return {
       id: tl.id,
@@ -412,19 +436,47 @@ export function buildAnnotationsFromPatternEngine(engineResult, options = {}) {
       endPrice: endAnchor.price,
       startAnchor,
       endAnchor,
-      anchors: [startAnchor, endAnchor],
+      anchors: mappedTouches.length >= 2 ? mappedTouches : [startAnchor, endAnchor],
+      touchAnchors: mappedTouches,
       slope: tl.slope,
       touches: tl.touches,
       extendRight: true,
       extendBars: limits.maxRayExtendBars,
       score: tl.score,
-      label: isUp
-        ? (isEn ? 'Uptrend' : '上升趋势线')
-        : (isEn ? 'Downtrend' : '下降趋势线')
+      label: isUp ? lex.uptrendLine : lex.downtrendLine
     };
   });
 
-  // 3) Patterns + Consolidation Boxes combined (<= maxPatterns = 1), ranked strictly by score descending
+  // 0) Mandatory Red ZigZag Swing Polyline (always Layer 1 on every chart)
+  const rawSwings = Array.isArray(engineResult.zigzag) && engineResult.zigzag.length
+    ? engineResult.zigzag
+    : (Array.isArray(engineResult.swings) ? engineResult.swings : []);
+  const zigzag = rawSwings.map(mapAnchor).filter(Boolean);
+
+  // 2b) Parallel Channels (<= maxChannels = 1)
+  const rawChannelsAll = Array.isArray(engineResult.channels) ? engineResult.channels : [];
+  const rawChannelsSel = selectedIds ? rawChannelsAll.filter((c) => selectedIds.has(c.id)) : rawChannelsAll;
+  const effectiveChannels = rawChannelsSel.length ? rawChannelsSel : rawChannelsAll;
+  const visibleChannels = effectiveChannels.filter((ch) => overlapsVisible(ch.startIndex, ch.endIndex));
+  const pickedChannels = (visibleChannels.length ? visibleChannels : effectiveChannels).slice(0, limits.maxChannels ?? 1);
+  const channels = pickedChannels.map((ch) => {
+    const mappedPoints = (ch.points || []).map(mapAnchor).filter(Boolean);
+    return {
+      id: ch.id,
+      type: ch.type,
+      bias: ch.bias || 'neutral',
+      label: lex.patterns[ch.type] || lex.parallelChannel,
+      startIndex: (ch.startIndex ?? 0) + indexOffset,
+      endIndex: (ch.endIndex ?? 0) + indexOffset,
+      upper: ch.upper || null,
+      lower: ch.lower || null,
+      points: mappedPoints,
+      extendBars: Math.min(10, limits.maxRayExtendBars),
+      score: ch.score
+    };
+  });
+
+  // 3) Patterns + Consolidation Boxes combined (<= maxPatterns), ranked strictly by score descending
   const rawPatterns = filterSelected(engineResult.patterns || []).map((p) => ({
     ...p,
     _sourceKind: 'pattern'
@@ -442,8 +494,8 @@ export function buildAnnotationsFromPatternEngine(engineResult, options = {}) {
   const pickedStructures = (visibleStructures.length ? visibleStructures : combinedStructures).slice(0, limits.maxPatterns);
 
   const patterns = pickedStructures.map((st) => {
-    const labelMeta = PATTERN_LABELS[st.type] || { zh: st.name || st.type, en: st.type };
-    const displayName = isEn ? labelMeta.en : labelMeta.zh;
+    const patType = st._sourceKind === 'box' ? 'box_range' : st.type;
+    const displayName = lex.patterns[patType] || st.name || st.label || patType;
     if (st._sourceKind === 'box') {
       const upperAnchor = mapAnchor(st.upperAnchor);
       const lowerAnchor = mapAnchor(st.lowerAnchor);
@@ -455,6 +507,7 @@ export function buildAnnotationsFromPatternEngine(engineResult, options = {}) {
         type: 'box_range',
         name: displayName,
         label: displayName,
+        bias: st.bias || 'neutral',
         startIndex,
         endIndex,
         startTime: globalCandles[startIndex]?.time ?? st.startTime,
@@ -471,9 +524,13 @@ export function buildAnnotationsFromPatternEngine(engineResult, options = {}) {
 
     const mappedPoints = (st.points || []).map(mapAnchor).filter(Boolean);
     const isTriangle = st.type && st.type.includes('triangle');
+    const isFlag = st.type === 'bull_flag' || st.type === 'bear_flag';
+    const isHS = st.type === 'head_and_shoulders_top' || st.type === 'head_and_shoulders_bottom';
+    const isDouble = st.type === 'double_bottom' || st.type === 'double_top';
+    const kind = isTriangle ? 'triangle' : isFlag ? 'flag' : isHS ? 'head_and_shoulders' : isDouble ? 'double' : 'polyline';
     return {
       id: st.id,
-      kind: isTriangle ? 'triangle' : 'polyline',
+      kind,
       type: st.type,
       name: displayName,
       label: displayName,
@@ -484,6 +541,7 @@ export function buildAnnotationsFromPatternEngine(engineResult, options = {}) {
       endTime: globalCandles[st.endIndex + indexOffset]?.time ?? st.endTime,
       necklinePrice: st.necklinePrice ?? null,
       targetPrice: st.targetPrice ?? null,
+      currencyPrefix,
       points: mappedPoints,
       anchors: mappedPoints,
       score: st.score
@@ -511,17 +569,18 @@ export function buildAnnotationsFromPatternEngine(engineResult, options = {}) {
       endAnchor,
       anchors: [startAnchor, endAnchor],
       score: d.score,
-      label: isBull ? (isEn ? 'Bull Div' : '底背离') : (isEn ? 'Bear Div' : '顶背离')
+      label: isBull ? lex.bullDiv : lex.bearDiv
     };
   });
 
   return {
     source: 'patternEngine',
+    zigzag,
     horizontalLevels,
     trendlines,
+    channels,
     patterns,
-    signals,
-    tradePlan: null
+    signals
   };
 }
 
@@ -552,17 +611,24 @@ export class AIAnnotationSeriesPrimitive {
     this._annotations = null;
     this._visible = true;
     this._theme = options.theme === 'dark' ? 'dark' : 'light';
+    this._lang = options.lang || 'zh-CN';
+    this._currencyPrefix = options.currencyPrefix ?? '';
     this._precision = options.precision ?? 2;
     this._layers = {
+      zigzag: true,
       horizontalLevels: true,
       trendlines: true,
       patterns: true,
+      patternTriangles: true,
+      patternBox: true,
+      patternFlags: true,
+      patternReversals: true,
       signals: true,
-      tradePlan: true,
       ...(options.layers || {})
     };
     this._highlightPrice = null;
     this._lastLayout = null;
+    this._getLatestBarIndex = typeof options.getLatestBarIndex === 'function' ? options.getLatestBarIndex : null;
 
     this._paneView = {
       zOrder: () => 'top',
@@ -598,9 +664,16 @@ export class AIAnnotationSeriesPrimitive {
   setAnnotations(annotations, opts = {}) {
     this._annotations = annotations || null;
     if (opts.theme) this._theme = opts.theme === 'dark' ? 'dark' : 'light';
+    if (opts.lang) this._lang = opts.lang;
+    if (opts.currencyPrefix !== undefined) this._currencyPrefix = opts.currencyPrefix;
     if (Number.isFinite(opts.precision)) this._precision = opts.precision;
     if (opts.layers) this._layers = { ...this._layers, ...opts.layers };
     if (typeof opts.visible === 'boolean') this._visible = opts.visible;
+    this._requestUpdate?.();
+  }
+
+  setLanguage(lang) {
+    this._lang = lang || 'zh-CN';
     this._requestUpdate?.();
   }
 
@@ -619,6 +692,26 @@ export class AIAnnotationSeriesPrimitive {
       this._layers = { ...this._layers, ...layers };
     }
     this._requestUpdate?.();
+  }
+
+  getLayers() {
+    return { ...this._layers };
+  }
+
+  _isPatternVisible(pat) {
+    if (!pat) return false;
+    const type = String(pat.type || '');
+    const kind = String(pat.kind || '');
+    if (kind === 'box' || type === 'box_range') {
+      return this._layers.patternBox !== false;
+    }
+    if (kind === 'triangle' || type.includes('triangle')) {
+      return this._layers.patternTriangles !== false;
+    }
+    if (kind === 'flag' || type.includes('flag')) {
+      return this._layers.patternFlags !== false;
+    }
+    return this._layers.patternReversals !== false;
   }
 
   setPrecision(precision) {
@@ -670,18 +763,51 @@ export class AIAnnotationSeriesPrimitive {
     return y !== null && y !== undefined && Number.isFinite(Number(y)) ? Number(y) : null;
   }
 
-  _drawAnchorDot(ctx, mx, my, fillColor, strokeColor, hRatio, vRatio) {
+  _getLatestCandleIndex(ann) {
+    if (this._getLatestBarIndex) {
+      try {
+        const idx = this._getLatestBarIndex();
+        if (Number.isFinite(idx) && idx >= 0) return idx;
+      } catch { /* ignore */ }
+    }
+    if (Array.isArray(this._candles) && this._candles.length > 0) {
+      return this._candles.length - 1;
+    }
+    if (typeof this._series?.data === 'function') {
+      try {
+        const data = this._series.data();
+        if (Array.isArray(data) && data.length > 0) return data.length - 1;
+      } catch { /* ignore */ }
+    }
+    if (Number.isFinite(ann?.meta?.candleCount) && ann.meta.candleCount > 0) {
+      return ann.meta.candleCount - 1;
+    }
+    if (Array.isArray(ann?.zigzag) && ann.zigzag.length > 0) {
+      const lastZ = ann.zigzag[ann.zigzag.length - 1];
+      if (Number.isFinite(lastZ?.index) && lastZ.index >= 0) return lastZ.index;
+    }
+    return null;
+  }
+
+  _drawAnchorDot(ctx, mx, my, ringColor, centerFill, hRatio, vRatio) {
     const rCss = ANNOTATION_STYLE_CONFIG.geometry.anchorDotRadiusCss;
     const bx = mx * hRatio;
     const by = my * vRatio;
-    const br = Math.max(2, rCss * Math.min(hRatio, vRatio));
+    const scale = Math.min(hRatio, vRatio);
+    const br = Math.max(2.4, rCss * scale);
     ctx.save();
     ctx.beginPath();
-    ctx.arc(bx, by, br, 0, Math.PI * 2);
-    ctx.fillStyle = fillColor;
+    ctx.arc(bx, by, br + 1.5 * scale, 0, Math.PI * 2);
+    ctx.fillStyle = ringColor;
+    ctx.globalAlpha = 0.18;
     ctx.fill();
-    ctx.lineWidth = Math.max(1, 1.2 * Math.min(hRatio, vRatio));
-    ctx.strokeStyle = strokeColor;
+    ctx.globalAlpha = 1;
+    ctx.beginPath();
+    ctx.arc(bx, by, br, 0, Math.PI * 2);
+    ctx.fillStyle = centerFill;
+    ctx.fill();
+    ctx.lineWidth = Math.max(1.4, 1.8 * scale);
+    ctx.strokeStyle = ringColor;
     ctx.stroke();
     ctx.restore();
   }
@@ -701,14 +827,17 @@ export class AIAnnotationSeriesPrimitive {
     const geomCfg = ANNOTATION_STYLE_CONFIG.geometry;
     const limits = ANNOTATION_STYLE_CONFIG.limits;
     const ann = this._annotations;
+    const lex = getChartAnnotationLexicon(this._lang);
 
     const layout = {
       mediaSize: { width: plotW, height: plotH },
       bitmapSize: { width: bitmapSize.width, height: bitmapSize.height },
       horizontalPixelRatio: hRatio,
       verticalPixelRatio: vRatio,
+      zigzagCount: 0,
       horizontalLevels: [],
       trendlines: [],
+      channels: [],
       patterns: [],
       signals: [],
       labels: []
@@ -719,16 +848,118 @@ export class AIAnnotationSeriesPrimitive {
     ctx.rect(0, 0, bitmapSize.width, bitmapSize.height);
     ctx.clip();
 
-    const pendingRightLabels = [];
     const pendingAnchorDots = [];
 
     // ----------------------------------------------------------------------
-    // 1. Horizontal Support & Resistance Zones + Snapped Lines (max 2 each)
+    // 0. Mandatory Red ZigZag Swing Polyline (波段高低点红色折线 + 实时末端延伸)
+    // ----------------------------------------------------------------------
+    if (this._layers.zigzag !== false && Array.isArray(ann.zigzag) && ann.zigzag.length >= 2) {
+      const zPts = ann.zigzag
+        .map((p) => ({
+          ...p,
+          mediaX: this._coordX(p),
+          mediaY: this._coordY(p.price)
+        }))
+        .filter((p) => p.mediaX !== null && p.mediaY !== null);
+
+      if (zPts.length >= 2) {
+        const zBw = Math.max(1.5, Math.round((geomCfg.zigzagLineWidthCss || 1.85) * Math.min(hRatio, vRatio)));
+        // Partition confirmed backbone vs trailing developing live leg(s)
+        let firstProvIdx = zPts.findIndex((p) => Boolean(p.isProvisional));
+        if (firstProvIdx === -1) firstProvIdx = zPts.length;
+        const confirmedEndIdx = Math.max(0, firstProvIdx - 1);
+
+        ctx.save();
+        ctx.strokeStyle = palette.zigzagLine;
+        ctx.lineWidth = zBw;
+        ctx.lineJoin = 'round';
+        ctx.lineCap = 'round';
+
+        // 0a. Solid confirmed swing polyline
+        if (confirmedEndIdx >= 1) {
+          ctx.globalAlpha = 0.94;
+          ctx.setLineDash([]);
+          ctx.beginPath();
+          for (let i = 0; i <= confirmedEndIdx; i++) {
+            const bx = zPts[i].mediaX * hRatio;
+            const by = zPts[i].mediaY * vRatio;
+            if (i === 0) ctx.moveTo(bx, by);
+            else ctx.lineTo(bx, by);
+          }
+          ctx.stroke();
+        }
+
+        // 0b. Continuous live developing tail extending right onto the latest candle
+        if (firstProvIdx < zPts.length) {
+          const tailStart = Math.max(0, firstProvIdx - 1);
+          ctx.globalAlpha = 0.86;
+          ctx.setLineDash([Math.round(6 * hRatio), Math.round(4 * hRatio)]);
+          ctx.beginPath();
+          for (let i = tailStart; i < zPts.length; i++) {
+            const bx = zPts[i].mediaX * hRatio;
+            const by = zPts[i].mediaY * vRatio;
+            if (i === tailStart) ctx.moveTo(bx, by);
+            else ctx.lineTo(bx, by);
+          }
+          ctx.stroke();
+          ctx.setLineDash([]);
+        }
+
+        // 0c. Crisp vertex markers: filled dots for confirmed pivots, hollow ring for live endpoint
+        const dotR = Math.max(2, 2.2 * Math.min(hRatio, vRatio));
+        const liveR = Math.max(2.6, 2.8 * Math.min(hRatio, vRatio));
+        for (const p of zPts) {
+          if (p.mediaX < -4 || p.mediaX > plotW + 4 || p.mediaY < -4 || p.mediaY > plotH + 4) continue;
+          const bx = p.mediaX * hRatio;
+          const by = p.mediaY * vRatio;
+          if (p.isProvisional) {
+            ctx.globalAlpha = 0.92;
+            ctx.fillStyle = palette.bgSurface || (this._theme === 'dark' ? '#131722' : '#ffffff');
+            ctx.strokeStyle = palette.zigzagLine;
+            ctx.lineWidth = Math.max(1.4, 1.5 * Math.min(hRatio, vRatio));
+            ctx.beginPath();
+            ctx.arc(bx, by, liveR, 0, Math.PI * 2);
+            ctx.fill();
+            ctx.stroke();
+          } else {
+            ctx.globalAlpha = 0.94;
+            ctx.fillStyle = palette.zigzagDot;
+            ctx.beginPath();
+            ctx.arc(bx, by, dotR, 0, Math.PI * 2);
+            ctx.fill();
+          }
+        }
+        ctx.restore();
+        layout.zigzagCount = zPts.length;
+      }
+    }
+
+    // ----------------------------------------------------------------------
+    // 1. Multi-Touch Horizontal Support & Resistance Lines (max 2 each)
+    //    Starts at the first confirmed swing touch (never full-width from the left edge)
+    //    and extends rightward past the latest candle with ~7 bars forward projection.
     // ----------------------------------------------------------------------
     if (this._layers.horizontalLevels !== false && Array.isArray(ann.horizontalLevels)) {
-      const supports = ann.horizontalLevels.filter((l) => l.type === 'support').slice(0, limits.maxSupports);
-      const resistances = ann.horizontalLevels.filter((l) => l.type === 'resistance').slice(0, limits.maxResistances);
+      const supports = ann.horizontalLevels
+        .filter((l) => l.type === 'support' && ((l.touches ?? 0) >= 2 || (l.anchors?.length ?? 0) >= 2))
+        .slice(0, limits.maxSupports);
+      const resistances = ann.horizontalLevels
+        .filter((l) => l.type === 'resistance' && ((l.touches ?? 0) >= 2 || (l.anchors?.length ?? 0) >= 2))
+        .slice(0, limits.maxResistances);
       const levelsToDraw = [...resistances, ...supports];
+      const usedInlineTagYs = [];
+
+      // Precompute rightward projection target: latest candle + ~7 bars forward breathing space
+      const latestCandleIdx = this._getLatestCandleIndex(ann);
+      const latestBarMediaX = latestCandleIdx !== null ? this._logicalX(latestCandleIdx) : null;
+      const prevBarMediaX = latestCandleIdx !== null && latestCandleIdx >= 1 ? this._logicalX(latestCandleIdx - 1) : null;
+      const estBarStep = (latestBarMediaX !== null && prevBarMediaX !== null && latestBarMediaX > prevBarMediaX)
+        ? Math.max(4, Math.min(18, latestBarMediaX - prevBarMediaX))
+        : 8;
+      const forwardLogicalX = latestCandleIdx !== null ? this._logicalX(latestCandleIdx + 7) : null;
+      const liveForwardEndX = forwardLogicalX !== null
+        ? forwardLogicalX
+        : (latestBarMediaX !== null ? latestBarMediaX + estBarStep * 7 : null);
 
       for (const lvl of levelsToDraw) {
         const my = this._coordY(lvl.price);
@@ -737,13 +968,63 @@ export class AIAnnotationSeriesPrimitive {
         const isRes = lvl.type === 'resistance';
         const lineColor = isRes ? palette.resistanceLine : palette.supportLine;
         const zoneFill = isRes ? palette.resistanceZoneFill : palette.supportZoneFill;
+        const zoneEdge = isRes ? palette.resistanceZoneEdge : palette.supportZoneEdge;
         const labelBg = isRes ? palette.resistanceLabelBg : palette.supportLabelBg;
         const labelText = isRes ? palette.resistanceLabelText : palette.supportLabelText;
 
-        const rawStartX = this._coordX({ index: lvl.startIndex, time: lvl.startTime });
-        const startMediaX = rawStartX !== null ? Math.max(0, Math.min(plotW - 24, rawStartX)) : 0;
+        // Resolve exact X positions of every confirmed multi-touch anchor
+        const anchorCoords = [];
+        for (const anc of Array.isArray(lvl.anchors) ? lvl.anchors : []) {
+          const ax = this._coordX(anc);
+          if (ax !== null) {
+            const ay = this._coordY(anc.price);
+            anchorCoords.push({ mx: ax, my: ay !== null ? ay : my });
+          }
+        }
 
-        // Semi-transparent zone band when bandHigh > bandLow
+        const visibleAnchors = anchorCoords.filter((a) => a.mx >= -24 && a.mx <= plotW + 24);
+        let firstMediaX;
+        let lastMediaX;
+        if (visibleAnchors.length >= 2) {
+          // Start strictly at the first visible confirmed swing high/low
+          firstMediaX = Math.min(...visibleAnchors.map((a) => a.mx));
+          lastMediaX = Math.max(...visibleAnchors.map((a) => a.mx));
+        } else if (visibleAnchors.length === 1) {
+          // Only one touch is in the current viewport (older touch is off-screen left):
+          // start slightly left of the visible anchor rather than crossing the entire left half
+          const vx = visibleAnchors[0].mx;
+          const rawFirst = Math.min(...anchorCoords.map((a) => a.mx));
+          const rawLast = Math.max(...anchorCoords.map((a) => a.mx));
+          firstMediaX = rawFirst < vx ? Math.max(4, vx - 48) : vx;
+          lastMediaX = rawLast > vx ? Math.min(plotW - 16, vx + 48) : vx;
+        } else if (anchorCoords.length > 0) {
+          // All confirmed touches are outside the current viewport — do not draw a floating full-width line
+          continue;
+        } else {
+          firstMediaX = this._coordX({ index: lvl.startIndex, time: lvl.startTime });
+          lastMediaX = this._coordX({ index: lvl.endIndex, time: lvl.endTime });
+        }
+
+        if (firstMediaX === null || lastMediaX === null) continue;
+        if (lastMediaX < firstMediaX) {
+          const tmp = firstMediaX;
+          firstMediaX = lastMediaX;
+          lastMediaX = tmp;
+        }
+
+        // Extend rightward from the confirmed touches through the latest candle + ~7 bars forward projection
+        const projectedEndX = liveForwardEndX !== null
+          ? Math.max(lastMediaX + 28, liveForwardEndX)
+          : lastMediaX + 120;
+
+        // Skip segments completely outside the visible plot viewport
+        if (projectedEndX < 0 || firstMediaX > plotW) continue;
+
+        const segStartMediaX = Math.max(4, firstMediaX - 6);
+        const segEndMediaX = Math.min(plotW - 10, Math.max(segStartMediaX + 24, projectedEndX));
+        if (segEndMediaX - segStartMediaX < 10) continue;
+
+        // Subtle bounded supply/demand zone band strictly between first and last touch
         const hasBand = Number.isFinite(lvl.bandLow) && Number.isFinite(lvl.bandHigh) && lvl.bandHigh > lvl.bandLow;
         if (hasBand) {
           const yHigh = this._coordY(lvl.bandHigh);
@@ -751,24 +1032,38 @@ export class AIAnnotationSeriesPrimitive {
           if (yHigh !== null && yLow !== null) {
             const topB = Math.max(0, Math.round(Math.min(yHigh, yLow) * vRatio));
             const botB = Math.min(bitmapSize.height, Math.round(Math.max(yHigh, yLow) * vRatio));
-            const hB = Math.max(2, botB - topB);
+            const hB = Math.max(3, Math.min(Math.round(22 * vRatio), botB - topB));
+            const zoneX1 = Math.round(segStartMediaX * hRatio);
+            const zoneX2 = Math.round(segEndMediaX * hRatio);
+            const zoneW = Math.max(1, zoneX2 - zoneX1);
             ctx.fillStyle = zoneFill;
-            ctx.fillRect(Math.round(startMediaX * hRatio), topB, bitmapSize.width - Math.round(startMediaX * hRatio), hB);
+            ctx.fillRect(zoneX1, topB, zoneW, hB);
+
+            ctx.save();
+            ctx.strokeStyle = zoneEdge;
+            ctx.lineWidth = Math.max(1, Math.round(0.75 * vRatio));
+            ctx.beginPath();
+            ctx.moveTo(zoneX1, topB + 0.5);
+            ctx.lineTo(zoneX2, topB + 0.5);
+            ctx.moveTo(zoneX1, topB + hB - 0.5);
+            ctx.lineTo(zoneX2, topB + hB - 0.5);
+            ctx.stroke();
+            ctx.restore();
           }
         }
 
         const isHighlight = this._highlightPrice !== null && Math.abs(lvl.price - this._highlightPrice) < 1e-6;
-        const lineCss = isHighlight ? 2 : (lvl.strength === 'strong' ? geomCfg.strongLineWidthCss : geomCfg.lineWidthCss);
-        const bw = Math.max(1, Math.min(Math.round(2 * vRatio), Math.round(lineCss * vRatio)));
+        const lineCss = isHighlight ? 2.2 : (lvl.strength === 'strong' ? geomCfg.strongLineWidthCss : geomCfg.lineWidthCss);
+        const bw = Math.max(1, Math.min(Math.round(2.2 * vRatio), Math.round(lineCss * vRatio)));
         const by = snapBitmapCoord(my, vRatio, bw);
-        const bx1 = Math.round(startMediaX * hRatio);
-        const bx2 = bitmapSize.width;
+        const bx1 = Math.round(segStartMediaX * hRatio);
+        const bx2 = Math.round(segEndMediaX * hRatio);
 
         ctx.save();
         ctx.strokeStyle = lineColor;
         ctx.lineWidth = bw;
         if (lvl.strength !== 'strong') {
-          ctx.setLineDash([Math.round(6 * hRatio), Math.round(4 * hRatio)]);
+          ctx.setLineDash([Math.round(5 * hRatio), Math.round(4 * hRatio)]);
         }
         ctx.beginPath();
         ctx.moveTo(bx1, by);
@@ -776,11 +1071,36 @@ export class AIAnnotationSeriesPrimitive {
         ctx.stroke();
         ctx.restore();
 
-        // Queue anchor dot on top pass if primary anchor is visible inside plot
-        const ax = this._coordX({ index: lvl.anchorIndex, time: lvl.anchorTime });
-        if (ax !== null && ax >= 0 && ax <= plotW) {
-          pendingAnchorDots.push({ mx: ax, my, fill: lineColor });
+        // Mark every confirmed swing high/low anchor connected by this horizontal line
+        for (const ac of anchorCoords) {
+          if (ac.mx >= 4 && ac.mx <= plotW - 10) {
+            pendingAnchorDots.push({ mx: ac.mx, my, fill: lineColor });
+          }
         }
+
+        // Draw compact price badge anchored directly at the segment's right end (avoids full-width look)
+        const tagText = lvl.label || `${isRes ? 'R' : 'S'} ${formatPrice(lvl.price, this._precision)}`;
+        let tagY = isRes ? my - 12 : my + 12;
+        for (const prevY of usedInlineTagYs) {
+          if (Math.abs(tagY - prevY) < 20) {
+            tagY = isRes ? prevY - 21 : prevY + 21;
+          }
+        }
+        tagY = Math.max(14, Math.min(plotH - 14, tagY));
+        usedInlineTagYs.push(tagY);
+
+        this._drawBoundedLevelTag(
+          ctx,
+          tagText,
+          segEndMediaX,
+          tagY,
+          labelBg,
+          labelText,
+          plotW,
+          plotH,
+          hRatio,
+          vRatio
+        );
 
         layout.horizontalLevels.push({
           id: lvl.id,
@@ -788,30 +1108,37 @@ export class AIAnnotationSeriesPrimitive {
           price: lvl.price,
           mediaY: my,
           bitmapY: by,
-          startMediaX,
-          endMediaX: plotW,
-          anchorMediaX: ax
+          startMediaX: segStartMediaX,
+          endMediaX: segEndMediaX,
+          anchorCount: anchorCoords.length
         });
 
-        pendingRightLabels.push({
+        layout.labels.push({
           id: lvl.id,
-          text: lvl.label || `${isRes ? 'R' : 'S'} ${formatPrice(lvl.price, this._precision)}`,
+          text: tagText,
           targetY: my,
-          bg: labelBg,
-          fg: labelText,
-          lineColor
+          y: tagY,
+          x: segEndMediaX
         });
       }
     }
 
     // ----------------------------------------------------------------------
-    // 2. Pattern Polylines / Triangles / Consolidation Box (max 1)
+    // 2. Classic Continuation & Reversal Patterns (Box, Triangle, Flag, W/M, H&S)
     // ----------------------------------------------------------------------
-    if (this._layers.patterns !== false && Array.isArray(ann.patterns)) {
-      const patternsToDraw = ann.patterns.slice(0, limits.maxPatterns);
-      const bw = Math.max(1, Math.round(geomCfg.lineWidthCss * Math.min(hRatio, vRatio)));
+    const anyPatternSubEnabled =
+      this._layers.patternTriangles !== false ||
+      this._layers.patternBox !== false ||
+      this._layers.patternFlags !== false ||
+      this._layers.patternReversals !== false;
+    if (anyPatternSubEnabled && Array.isArray(ann.patterns)) {
+      const patternsToDraw = ann.patterns
+        .filter((pat) => this._isPatternVisible(pat))
+        .slice(0, limits.maxPatterns);
+      const bw = Math.max(1, Math.round(geomCfg.strongLineWidthCss * Math.min(hRatio, vRatio)));
 
       for (const pat of patternsToDraw) {
+        const resolvedPatTitle = lex.patterns[pat.type] || (pat.kind === 'box' ? lex.patterns.box_range : null) || pat.label || pat.name || '';
         if (pat.kind === 'box') {
           const x1 = this._coordX({ index: pat.startIndex, time: pat.startTime });
           const x2 = this._coordX({ index: pat.endIndex, time: pat.endTime });
@@ -823,7 +1150,7 @@ export class AIAnnotationSeriesPrimitive {
           const rightM = Math.min(plotW, Math.max(x1, x2));
           const topM = Math.max(0, Math.min(yTop, yBot));
           const botM = Math.min(plotH, Math.max(yTop, yBot));
-          if (rightM - leftM < 2 || botM - topM < 2) continue;
+          if (rightM - leftM < 4 || botM - topM < 4) continue;
 
           const bx = snapBitmapCoord(leftM, hRatio, bw);
           const by = snapBitmapCoord(topM, vRatio, bw);
@@ -833,11 +1160,40 @@ export class AIAnnotationSeriesPrimitive {
           ctx.save();
           ctx.fillStyle = palette.patternFill;
           ctx.fillRect(bx, by, bx2 - bx, by2 - by);
-          ctx.strokeStyle = palette.patternLine;
+
+          // Red top resistance boundary + Green bottom support boundary (per screenshot 6)
           ctx.lineWidth = bw;
-          ctx.setLineDash([Math.round(5 * hRatio), Math.round(3 * hRatio)]);
-          ctx.strokeRect(bx, by, bx2 - bx, by2 - by);
+          ctx.strokeStyle = palette.patternUpper;
+          ctx.beginPath();
+          ctx.moveTo(bx, by);
+          ctx.lineTo(bx2, by);
+          ctx.stroke();
+
+          ctx.strokeStyle = palette.patternLower;
+          ctx.beginPath();
+          ctx.moveTo(bx, by2);
+          ctx.lineTo(bx2, by2);
+          ctx.stroke();
+
+          // Subtle vertical side hairlines
+          ctx.strokeStyle = palette.patternLine;
+          ctx.globalAlpha = 0.28;
+          ctx.setLineDash([Math.round(4 * hRatio), Math.round(4 * hRatio)]);
+          ctx.beginPath();
+          ctx.moveTo(bx, by);
+          ctx.lineTo(bx, by2);
+          ctx.moveTo(bx2, by);
+          ctx.lineTo(bx2, by2);
+          ctx.stroke();
           ctx.restore();
+
+          // Breakout arrow at top-right of rectangle box
+          const isBearBox = pat.bias === 'bearish';
+          const arrowStartX = Math.min(plotW - 28, rightM + 4);
+          const arrowStartY = isBearBox ? botM - 2 : topM + 2;
+          const arrowEndX = Math.min(plotW - 14, arrowStartX + 18);
+          const arrowEndY = isBearBox ? Math.min(plotH - 12, arrowStartY + 24) : Math.max(12, arrowStartY - 24);
+          this._drawBreakoutArrow(ctx, arrowStartX, arrowStartY, arrowEndX, arrowEndY, isBearBox ? palette.signalBear : palette.signalBull, hRatio, vRatio);
 
           const renderedAnchors = [];
           for (const anc of pat.anchors || []) {
@@ -851,8 +1207,7 @@ export class AIAnnotationSeriesPrimitive {
             }
           }
 
-          // Compact box caption clamped inside plot & clear of right-axis pills
-          this._drawInlineTag(ctx, pat.label || pat.name, leftM + 34, Math.max(12, topM - 10), palette.patternLabelBg, palette.patternLabelText, plotW - 104, plotH, hRatio, vRatio);
+          this._drawInlineTag(ctx, resolvedPatTitle, (leftM + rightM) * 0.5, Math.max(14, topM - 13), palette.patternGlassBg, palette.patternLabelText, plotW - 104, plotH, hRatio, vRatio, palette.patternLine);
 
           layout.patterns.push({
             id: pat.id,
@@ -874,14 +1229,13 @@ export class AIAnnotationSeriesPrimitive {
           if (pts.length < 2) continue;
 
           ctx.save();
-          ctx.strokeStyle = palette.patternLine;
           ctx.lineWidth = bw;
           ctx.lineJoin = 'round';
+          ctx.lineCap = 'round';
 
           if (pat.kind === 'triangle' && pts.length === 4) {
             // [upper_start, upper_end, lower_start, lower_end]
             const [u1, u2, l1, l2] = pts;
-            // Translucent wedge fill
             ctx.fillStyle = palette.patternFill;
             ctx.beginPath();
             ctx.moveTo(u1.mediaX * hRatio, u1.mediaY * vRatio);
@@ -891,22 +1245,97 @@ export class AIAnnotationSeriesPrimitive {
             ctx.closePath();
             ctx.fill();
 
+            // Red upper resistance convergence line
             const upperClip = clipSegmentToRect(u1.mediaX, u1.mediaY, u2.mediaX, u2.mediaY, 0, 0, plotW, plotH);
             if (upperClip) {
+              ctx.strokeStyle = palette.patternUpper;
               ctx.beginPath();
               ctx.moveTo(snapBitmapCoord(upperClip.x1, hRatio, bw), snapBitmapCoord(upperClip.y1, vRatio, bw));
               ctx.lineTo(snapBitmapCoord(upperClip.x2, hRatio, bw), snapBitmapCoord(upperClip.y2, vRatio, bw));
               ctx.stroke();
             }
+            // Green lower support convergence line
             const lowerClip = clipSegmentToRect(l1.mediaX, l1.mediaY, l2.mediaX, l2.mediaY, 0, 0, plotW, plotH);
             if (lowerClip) {
+              ctx.strokeStyle = palette.patternLower;
               ctx.beginPath();
               ctx.moveTo(snapBitmapCoord(lowerClip.x1, hRatio, bw), snapBitmapCoord(lowerClip.y1, vRatio, bw));
               ctx.lineTo(snapBitmapCoord(lowerClip.x2, hRatio, bw), snapBitmapCoord(lowerClip.y2, vRatio, bw));
               ctx.stroke();
             }
+
+            const endX = Math.max(u2.mediaX, l2.mediaX);
+            const midY = (u2.mediaY + l2.mediaY) * 0.5;
+            if (pat.bias === 'bullish' || pat.bias === 'bearish') {
+              const isBull = pat.bias === 'bullish';
+              this._drawBreakoutArrow(
+                ctx,
+                Math.min(plotW - 28, endX + 4),
+                midY,
+                Math.min(plotW - 12, endX + 22),
+                isBull ? Math.max(12, midY - 26) : Math.min(plotH - 12, midY + 26),
+                isBull ? palette.signalBull : palette.signalBear,
+                hRatio,
+                vRatio
+              );
+            }
+          } else if (pat.kind === 'flag' && pts.length === 5) {
+            // Flagpole + parallel flag channel
+            const poleStart = pts.find((p) => p.role === 'pole_start') || pts[0];
+            const u1 = pts.find((p) => p.role === 'upper_start') || pts[1];
+            const l1 = pts.find((p) => p.role === 'lower_start') || pts[2];
+            const u2 = pts.find((p) => p.role === 'upper_end') || pts[3];
+            const l2 = pts.find((p) => p.role === 'lower_end') || pts[4];
+            const isBullFlag = pat.type === 'bull_flag';
+            const poleEnd = isBullFlag ? u1 : l1;
+
+            // Bold Flagpole (旗杆)
+            ctx.strokeStyle = isBullFlag ? palette.signalBull : palette.signalBear;
+            ctx.lineWidth = Math.max(2, Math.round(2.4 * Math.min(hRatio, vRatio)));
+            ctx.beginPath();
+            ctx.moveTo(poleStart.mediaX * hRatio, poleStart.mediaY * vRatio);
+            ctx.lineTo(poleEnd.mediaX * hRatio, poleEnd.mediaY * vRatio);
+            ctx.stroke();
+
+            // Flag shaded body (旗面)
+            ctx.fillStyle = palette.channelFill;
+            ctx.beginPath();
+            ctx.moveTo(u1.mediaX * hRatio, u1.mediaY * vRatio);
+            ctx.lineTo(u2.mediaX * hRatio, u2.mediaY * vRatio);
+            ctx.lineTo(l2.mediaX * hRatio, l2.mediaY * vRatio);
+            ctx.lineTo(l1.mediaX * hRatio, l1.mediaY * vRatio);
+            ctx.closePath();
+            ctx.fill();
+
+            ctx.lineWidth = bw;
+            ctx.strokeStyle = palette.patternUpper;
+            ctx.beginPath();
+            ctx.moveTo(u1.mediaX * hRatio, u1.mediaY * vRatio);
+            ctx.lineTo(u2.mediaX * hRatio, u2.mediaY * vRatio);
+            ctx.stroke();
+
+            ctx.strokeStyle = palette.patternLower;
+            ctx.beginPath();
+            ctx.moveTo(l1.mediaX * hRatio, l1.mediaY * vRatio);
+            ctx.lineTo(l2.mediaX * hRatio, l2.mediaY * vRatio);
+            ctx.stroke();
+
+            const breakX = Math.max(u2.mediaX, l2.mediaX);
+            const breakY = isBullFlag ? u2.mediaY : l2.mediaY;
+            this._drawBreakoutArrow(
+              ctx,
+              Math.min(plotW - 28, breakX + 4),
+              breakY,
+              Math.min(plotW - 12, breakX + 22),
+              isBullFlag ? Math.max(12, breakY - 28) : Math.min(plotH - 12, breakY + 28),
+              isBullFlag ? palette.signalBull : palette.signalBear,
+              hRatio,
+              vRatio
+            );
           } else {
-            // Polyline (W-bottom, M-top, H&S)
+            // Reversal Polylines: Double Bottom (W底), Double Top (M头), H&S Top/Bottom
+            ctx.strokeStyle = palette.patternLine;
+            ctx.lineWidth = Math.max(1.5, Math.round(2.0 * Math.min(hRatio, vRatio)));
             ctx.beginPath();
             for (let i = 0; i < pts.length; i++) {
               const bx = snapBitmapCoord(pts[i].mediaX, hRatio, bw);
@@ -915,6 +1344,18 @@ export class AIAnnotationSeriesPrimitive {
               else ctx.lineTo(bx, by);
             }
             ctx.stroke();
+
+            // Necklines intentionally omitted per user preference (draw only pure pattern structure)
+
+            // Structural role labels synced dynamically to active chart language
+            const roleLabels = lex.roles || {};
+            for (const p of pts) {
+              const rText = roleLabels[p.role];
+              if (!rText) continue;
+              const isHighPt = p.polarity === 'high' || p.role === 'top1' || p.role === 'top2';
+              const offsetY = isHighPt ? -13 : 14;
+              this._drawInlineTag(ctx, rText, p.mediaX, p.mediaY + offsetY, palette.patternGlassBg, palette.patternLabelText, plotW - 96, plotH, hRatio, vRatio, palette.patternLine);
+            }
           }
           ctx.restore();
 
@@ -931,7 +1372,7 @@ export class AIAnnotationSeriesPrimitive {
           }
 
           if (Number.isFinite(minY)) {
-            this._drawInlineTag(ctx, pat.label || pat.name, tagX, Math.max(14, minY - 14), palette.patternLabelBg, palette.patternLabelText, plotW - 104, plotH, hRatio, vRatio);
+            this._drawInlineTag(ctx, resolvedPatTitle, tagX, Math.max(14, minY - 16), palette.patternGlassBg, palette.patternLabelText, plotW - 104, plotH, hRatio, vRatio, palette.patternLine);
           }
 
           layout.patterns.push({
@@ -944,7 +1385,64 @@ export class AIAnnotationSeriesPrimitive {
     }
 
     // ----------------------------------------------------------------------
-    // 3. Trendline with Logical-Coordinate Bounded Ray Extension (max 1)
+    // 2b. Parallel Channels (上升/下降平行通道, gated by trendlines layer)
+    // ----------------------------------------------------------------------
+    if (this._layers.trendlines !== false && Array.isArray(ann.channels) && ann.channels.length) {
+      const chs = ann.channels.slice(0, limits.maxChannels ?? 1);
+      const bw = Math.max(1.5, Math.round(geomCfg.strongLineWidthCss * Math.min(hRatio, vRatio)));
+      for (const ch of chs) {
+        if (!ch.upper || !ch.lower) continue;
+        const ux1 = this._coordX({ index: ch.startIndex, time: ch.upper.startTime });
+        const uy1 = this._coordY(ch.upper.startPrice);
+        const ux2 = this._coordX({ index: ch.endIndex, time: ch.upper.endTime });
+        const uy2 = this._coordY(ch.upper.endPrice);
+        const lx1 = this._coordX({ index: ch.startIndex, time: ch.lower.startTime });
+        const ly1 = this._coordY(ch.lower.startPrice);
+        const lx2 = this._coordX({ index: ch.endIndex, time: ch.lower.endTime });
+        const ly2 = this._coordY(ch.lower.endPrice);
+        if ([ux1, uy1, ux2, uy2, lx1, ly1, lx2, ly2].some((v) => v === null)) continue;
+
+        ctx.save();
+        ctx.fillStyle = palette.channelFill;
+        ctx.beginPath();
+        ctx.moveTo(ux1 * hRatio, uy1 * vRatio);
+        ctx.lineTo(ux2 * hRatio, uy2 * vRatio);
+        ctx.lineTo(lx2 * hRatio, ly2 * vRatio);
+        ctx.lineTo(lx1 * hRatio, ly1 * vRatio);
+        ctx.closePath();
+        ctx.fill();
+
+        const uClip = clipSegmentToRect(ux1, uy1, ux2, uy2, 0, 0, plotW, plotH);
+        if (uClip) {
+          ctx.strokeStyle = palette.channelUpper;
+          ctx.lineWidth = bw;
+          ctx.beginPath();
+          ctx.moveTo(snapBitmapCoord(uClip.x1, hRatio, bw), snapBitmapCoord(uClip.y1, vRatio, bw));
+          ctx.lineTo(snapBitmapCoord(uClip.x2, hRatio, bw), snapBitmapCoord(uClip.y2, vRatio, bw));
+          ctx.stroke();
+        }
+        const lClip = clipSegmentToRect(lx1, ly1, lx2, ly2, 0, 0, plotW, plotH);
+        if (lClip) {
+          ctx.strokeStyle = palette.channelLower;
+          ctx.lineWidth = bw;
+          ctx.beginPath();
+          ctx.moveTo(snapBitmapCoord(lClip.x1, hRatio, bw), snapBitmapCoord(lClip.y1, vRatio, bw));
+          ctx.lineTo(snapBitmapCoord(lClip.x2, hRatio, bw), snapBitmapCoord(lClip.y2, vRatio, bw));
+          ctx.stroke();
+        }
+        ctx.restore();
+
+        const midX = (ux1 + ux2) * 0.5;
+        const midY = Math.min(uy1, uy2) - 14;
+        const chLabel = lex.patterns[ch.type] || lex.parallelChannel;
+        this._drawInlineTag(ctx, chLabel, midX, Math.max(14, midY), palette.trendlineGlassBg, palette.trendlineLabelText, plotW - 110, plotH, hRatio, vRatio, palette.patternLine);
+
+        layout.channels.push({ id: ch.id, type: ch.type });
+      }
+    }
+
+    // ----------------------------------------------------------------------
+    // 3. Trendline with Slope Quality Guard & Bounded Ray Extension (max 2)
     // ----------------------------------------------------------------------
     if (this._layers.trendlines !== false && Array.isArray(ann.trendlines)) {
       const tls = ann.trendlines.slice(0, limits.maxTrendlines);
@@ -959,10 +1457,30 @@ export class AIAnnotationSeriesPrimitive {
         const y2 = this._coordY(eAnc.price);
         if (x1 === null || y1 === null || x2 === null || y2 === null) continue;
 
+        // Quality guard: skip flat/near-horizontal trendlines that look amateurish or overlap horizontal S/R
+        const dxPx = Math.abs(x2 - x1);
+        const dyPx = Math.abs(y2 - y1);
+        const pxSlope = dxPx > 1 ? dyPx / dxPx : 0;
+        const pctDiff = Math.abs(eAnc.price - sAnc.price) / Math.max(1e-9, sAnc.price);
+        if (dxPx < 24 || dyPx < 10 || pxSlope < 0.045 || pctDiff < 0.012) continue;
+
+        const isBullTl = tl.role === 'support';
+        const tlColor = isBullTl ? palette.trendlineUp : palette.trendlineDown;
+
         const baseClipped = clipSegmentToRect(x1, y1, x2, y2, 0, 0, plotW, plotH);
         if (baseClipped) {
           ctx.save();
-          ctx.strokeStyle = palette.trendlineLine;
+          // Subtle soft halo under-stroke for institutional clarity
+          ctx.strokeStyle = tlColor;
+          ctx.globalAlpha = 0.16;
+          ctx.lineWidth = bw * 3;
+          ctx.lineCap = 'round';
+          ctx.beginPath();
+          ctx.moveTo(baseClipped.x1 * hRatio, baseClipped.y1 * vRatio);
+          ctx.lineTo(baseClipped.x2 * hRatio, baseClipped.y2 * vRatio);
+          ctx.stroke();
+
+          ctx.globalAlpha = 1;
           ctx.lineWidth = bw;
           ctx.beginPath();
           ctx.moveTo(snapBitmapCoord(baseClipped.x1, hRatio, bw), snapBitmapCoord(baseClipped.y1, vRatio, bw));
@@ -971,20 +1489,32 @@ export class AIAnnotationSeriesPrimitive {
           ctx.restore();
         }
 
-        // Ray extension strictly via logical coordinates (never requires future timestamps)
+        // Ray extension strictly via logical coordinates — extends cleanly through the latest candle + 6 bars forward
         let rayClipped = null;
-        const extendBars = Math.min(limits.maxRayExtendBars, Math.max(0, tl.extendBars ?? limits.maxRayExtendBars));
-        if (tl.extendRight !== false && extendBars > 0 && eAnc.index > sAnc.index) {
-          const rayLogical = eAnc.index + extendBars;
+        const latestIdxForTl = this._getLatestCandleIndex(ann);
+        const minExtendBars = Math.min(limits.maxRayExtendBars, Math.max(6, tl.extendBars ?? limits.maxRayExtendBars));
+        const targetRayIdx = latestIdxForTl !== null && latestIdxForTl >= eAnc.index
+          ? Math.max(eAnc.index + minExtendBars, latestIdxForTl + 6)
+          : eAnc.index + minExtendBars;
+        const dynamicExtendBars = Math.max(0, targetRayIdx - eAnc.index);
+
+        if (tl.extendRight !== false && dynamicExtendBars > 0 && eAnc.index > sAnc.index) {
           const exactSlope = (eAnc.price - sAnc.price) / (eAnc.index - sAnc.index);
-          const rayPrice = eAnc.price + exactSlope * extendBars;
-          const rx = this._logicalX(rayLogical);
+          const rayPrice = eAnc.price + exactSlope * dynamicExtendBars;
+          let rx = this._logicalX(targetRayIdx);
+          if (rx === null && eAnc.index > sAnc.index) {
+            const estBarStep = (x2 - x1) / (eAnc.index - sAnc.index);
+            if (Number.isFinite(estBarStep) && estBarStep > 0) {
+              rx = x2 + estBarStep * dynamicExtendBars;
+            }
+          }
           const ry = this._coordY(rayPrice);
           if (rx !== null && ry !== null) {
-            rayClipped = clipSegmentToRect(x2, y2, rx, ry, 0, 0, plotW, plotH);
+            rayClipped = clipSegmentToRect(x2, y2, rx, ry, 0, 0, plotW - 10, plotH);
             if (rayClipped) {
               ctx.save();
-              ctx.strokeStyle = palette.trendlineRay;
+              ctx.strokeStyle = tlColor;
+              ctx.globalAlpha = 0.72;
               ctx.lineWidth = Math.max(1, Math.round(geomCfg.lineWidthCss * vRatio));
               ctx.setLineDash([Math.round(5 * hRatio), Math.round(4 * hRatio)]);
               ctx.beginPath();
@@ -996,19 +1526,25 @@ export class AIAnnotationSeriesPrimitive {
           }
         }
 
-        if (x1 >= 0 && x1 <= plotW && y1 >= 0 && y1 <= plotH) {
-          pendingAnchorDots.push({ mx: x1, my: y1, fill: palette.trendlineLine });
-        }
-        if (x2 >= 0 && x2 <= plotW && y2 >= 0 && y2 <= plotH) {
-          pendingAnchorDots.push({ mx: x2, my: y2, fill: palette.trendlineLine });
+        // Draw crisp anchor dots on EVERY confirmed touch along the trendline (2nd, 3rd, 4th touches)
+        const allTlAnchors = Array.isArray(tl.touchAnchors) && tl.touchAnchors.length >= 2
+          ? tl.touchAnchors
+          : [sAnc, eAnc];
+        for (const anc of allTlAnchors) {
+          const ax = this._coordX(anc);
+          const ay = this._coordY(anc.price);
+          if (ax !== null && ay !== null && ax >= 0 && ax <= plotW && ay >= 0 && ay <= plotH) {
+            pendingAnchorDots.push({ mx: ax, my: ay, fill: tlColor });
+          }
         }
 
-        // Compact trendline tag near midpoint (kept clear of right-axis pills)
+        // Sleek glass tag positioned cleanly beside trendline midpoint
         const tagRef = baseClipped || rayClipped;
         if (tagRef) {
           const midX = (tagRef.x1 + tagRef.x2) * 0.5;
-          const midY = (tagRef.y1 + tagRef.y2) * 0.5 + (tl.role === 'support' ? 14 : -14);
-          this._drawInlineTag(ctx, tl.label || 'Trendline', midX, midY, palette.trendlineLabelBg, palette.trendlineLabelText, plotW - 104, plotH, hRatio, vRatio);
+          const midY = (tagRef.y1 + tagRef.y2) * 0.5 + (isBullTl ? 16 : -16);
+          const tlLabel = isBullTl ? lex.uptrendLine : lex.downtrendLine;
+          this._drawInlineTag(ctx, tlLabel, midX, midY, palette.trendlineGlassBg, tlColor, plotW - 110, plotH, hRatio, vRatio, tlColor);
         }
 
         layout.trendlines.push({
@@ -1084,93 +1620,112 @@ export class AIAnnotationSeriesPrimitive {
       }
     }
 
-    // Top anchor-dot pass: draw all anchor dots cleanly on top of all lines so intersections never slice dots
+    // Top anchor-dot pass: crisp hollow-ring pivot markers
     for (const dot of pendingAnchorDots) {
-      this._drawAnchorDot(ctx, dot.mx, dot.my, dot.fill, palette.anchorStroke, hRatio, vRatio);
-    }
-
-    // ----------------------------------------------------------------------
-    // 5. Right-Axis Docked Price Labels with Automatic Collision Avoidance
-    // ----------------------------------------------------------------------
-    if (pendingRightLabels.length > 0) {
-      const resolved = resolveNonOverlappingLabels(pendingRightLabels, {
-        minGap: geomCfg.minLabelGapCss,
-        minY: geomCfg.plotVerticalPadCss,
-        maxY: Math.max(geomCfg.plotVerticalPadCss, plotH - geomCfg.plotVerticalPadCss)
-      });
-
-      const fontPx = Math.round(10.5 * vRatio);
-      ctx.save();
-      ctx.font = `600 ${fontPx}px ui-monospace, SFMono-Regular, Menlo, Consolas, monospace`;
-      ctx.textBaseline = 'middle';
-
-      for (const lbl of resolved) {
-        const textWidthB = ctx.measureText(lbl.text).width;
-        const padXB = Math.round(geomCfg.labelPaddingXCss * hRatio);
-        const pillWB = Math.round(textWidthB + padXB * 2);
-        const pillHB = Math.round(geomCfg.labelHeightCss * vRatio);
-        const rightMarginB = Math.round(geomCfg.labelRightMarginCss * hRatio);
-        const xB = Math.max(2, bitmapSize.width - pillWB - rightMarginB);
-        const yCenterB = Math.round(lbl.y * vRatio);
-        const yB = Math.round(yCenterB - pillHB * 0.5);
-
-        // Subtle leader line if label was displaced vertically to avoid collision
-        if (Math.abs(lbl.y - lbl.targetY) > 1.5) {
-          ctx.save();
-          ctx.strokeStyle = palette.leaderLine;
-          ctx.lineWidth = Math.max(1, Math.round(1 * vRatio));
-          ctx.beginPath();
-          ctx.moveTo(xB - Math.round(10 * hRatio), Math.round(lbl.targetY * vRatio) + 0.5);
-          ctx.lineTo(xB, yCenterB + 0.5);
-          ctx.stroke();
-          ctx.restore();
-        }
-
-        drawRoundedRectBitmap(ctx, xB, yB, pillWB, pillHB, Math.round(3.5 * Math.min(hRatio, vRatio)));
-        ctx.fillStyle = lbl.bg;
-        ctx.fill();
-
-        ctx.fillStyle = lbl.fg;
-        ctx.fillText(lbl.text, xB + padXB, yCenterB + 0.5);
-
-        layout.labels.push({
-          id: lbl.id,
-          text: lbl.text,
-          targetY: lbl.targetY,
-          y: lbl.y,
-          x: xB / hRatio,
-          width: pillWB / hRatio,
-          height: pillHB / vRatio
-        });
-      }
-      ctx.restore();
+      this._drawAnchorDot(ctx, dot.mx, dot.my, dot.fill, palette.anchorFill || palette.anchorStroke, hRatio, vRatio);
     }
 
     ctx.restore();
     this._lastLayout = layout;
   }
 
-  _drawInlineTag(ctx, text, mediaX, mediaY, bg, fg, maxRightMediaX, plotH, hRatio, vRatio) {
+  _drawInlineTag(ctx, text, mediaX, mediaY, bg, fg, maxRightMediaX, plotH, hRatio, vRatio, borderColor = null) {
     if (!text) return;
-    const fontPx = Math.round(10 * vRatio);
+    const fontPx = Math.round(10.5 * vRatio);
     ctx.save();
     ctx.font = `600 ${fontPx}px -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif`;
     ctx.textBaseline = 'middle';
     const textWB = ctx.measureText(text).width;
-    const padXB = Math.round(5 * hRatio);
+    const padXB = Math.round(7 * hRatio);
     const pillWB = Math.round(textWB + padXB * 2);
-    const pillHB = Math.round(16 * vRatio);
+    const pillHB = Math.round(19 * vRatio);
 
     const maxLeftB = Math.max(4, Math.round(maxRightMediaX * hRatio) - pillWB - 4);
     const xB = Math.max(4, Math.min(maxLeftB, Math.round(mediaX * hRatio - pillWB * 0.5)));
     const yCenterB = Math.max(pillHB * 0.5 + 4, Math.min(Math.round(plotH * vRatio) - pillHB * 0.5 - 4, Math.round(mediaY * vRatio)));
     const yB = Math.round(yCenterB - pillHB * 0.5);
 
-    drawRoundedRectBitmap(ctx, xB, yB, pillWB, pillHB, Math.round(3 * Math.min(hRatio, vRatio)));
+    const isDark = this._theme === 'dark';
+    const glassBg = borderColor ? bg : (isDark ? 'rgba(19, 23, 34, 0.88)' : 'rgba(255, 255, 255, 0.92)');
+    const strokeCol = borderColor || bg;
+    const textCol = borderColor ? fg : strokeCol;
+
+    ctx.save();
+    ctx.shadowColor = 'rgba(15, 23, 42, 0.12)';
+    ctx.shadowBlur = Math.round(5 * vRatio);
+    ctx.shadowOffsetY = Math.round(1.5 * vRatio);
+    drawRoundedRectBitmap(ctx, xB, yB, pillWB, pillHB, Math.round(4 * Math.min(hRatio, vRatio)));
+    ctx.fillStyle = glassBg;
+    ctx.fill();
+    ctx.restore();
+
+    drawRoundedRectBitmap(ctx, xB + 0.5, yB + 0.5, pillWB - 1, pillHB - 1, Math.round(4 * Math.min(hRatio, vRatio)));
+    ctx.strokeStyle = strokeCol;
+    ctx.lineWidth = Math.max(1, Math.round(1 * vRatio));
+    ctx.stroke();
+
+    ctx.fillStyle = textCol;
+    ctx.fillText(text, xB + padXB, yCenterB + 0.5);
+    ctx.restore();
+  }
+
+  _drawBoundedLevelTag(ctx, text, segEndMediaX, mediaY, bg, fg, plotW, plotH, hRatio, vRatio) {
+    if (!text) return;
+    const fontPx = Math.round(10.5 * vRatio);
+    ctx.save();
+    ctx.font = `600 ${fontPx}px ui-monospace, SFMono-Regular, Menlo, Consolas, "PingFang SC", "Microsoft YaHei", sans-serif`;
+    ctx.textBaseline = 'middle';
+    const textWB = ctx.measureText(text).width;
+    const padXB = Math.round(6.5 * hRatio);
+    const pillWB = Math.round(textWB + padXB * 2);
+    const pillHB = Math.round(18 * vRatio);
+
+    const plotWB = Math.round(plotW * hRatio);
+    const plotHB = Math.round(plotH * vRatio);
+    // Right-align tag cleanly to segment end so it sits directly above/below the bounded line
+    let xB = Math.round(segEndMediaX * hRatio) - pillWB;
+    xB = Math.max(4, Math.min(plotWB - pillWB - 6, xB));
+    const yCenterB = Math.max(pillHB * 0.5 + 4, Math.min(plotHB - pillHB * 0.5 - 4, Math.round(mediaY * vRatio)));
+    const yB = Math.round(yCenterB - pillHB * 0.5);
+
+    ctx.save();
+    ctx.shadowColor = 'rgba(15, 23, 42, 0.14)';
+    ctx.shadowBlur = Math.round(4 * vRatio);
+    ctx.shadowOffsetY = Math.round(1 * vRatio);
+    drawRoundedRectBitmap(ctx, xB, yB, pillWB, pillHB, Math.round(3.5 * Math.min(hRatio, vRatio)));
     ctx.fillStyle = bg;
     ctx.fill();
+    ctx.restore();
+
     ctx.fillStyle = fg;
     ctx.fillText(text, xB + padXB, yCenterB + 0.5);
+    ctx.restore();
+  }
+
+  _drawBreakoutArrow(ctx, x1, y1, x2, y2, color, hRatio, vRatio) {
+    const bx1 = x1 * hRatio;
+    const by1 = y1 * vRatio;
+    const bx2 = x2 * hRatio;
+    const by2 = y2 * vRatio;
+    const angle = Math.atan2(by2 - by1, bx2 - bx1);
+    const headLen = Math.max(6, 7.5 * Math.min(hRatio, vRatio));
+
+    ctx.save();
+    ctx.strokeStyle = color;
+    ctx.fillStyle = color;
+    ctx.lineWidth = Math.max(1.5, 2.0 * Math.min(hRatio, vRatio));
+    ctx.lineCap = 'round';
+    ctx.beginPath();
+    ctx.moveTo(bx1, by1);
+    ctx.lineTo(bx2, by2);
+    ctx.stroke();
+
+    ctx.beginPath();
+    ctx.moveTo(bx2, by2);
+    ctx.lineTo(bx2 - headLen * Math.cos(angle - Math.PI / 6), by2 - headLen * Math.sin(angle - Math.PI / 6));
+    ctx.lineTo(bx2 - headLen * Math.cos(angle + Math.PI / 6), by2 - headLen * Math.sin(angle + Math.PI / 6));
+    ctx.closePath();
+    ctx.fill();
     ctx.restore();
   }
 }

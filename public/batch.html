@@ -1,88 +1,220 @@
 <!DOCTYPE html>
-<html lang="zh-CN">
+<html lang="zh-CN" data-theme="light">
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>ChartCopilot · 批量分析与导出</title>
+  <title>印度股本地行情库与分层批量扫描中心 · ChartCopilot</title>
   <link rel="stylesheet" href="/css/styles.css" />
-  <style>
-    body { margin: 0; font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif; background: #f8f9fd; color: #131722; }
-    .batch-shell { max-width: 1120px; margin: 24px auto; padding: 0 20px; }
-    .batch-head { display: flex; justify-content: space-between; align-items: center; margin-bottom: 16px; }
-    .batch-card { background: #fff; border: 1px solid #e0e3eb; border-radius: 8px; padding: 16px; margin-bottom: 16px; }
-    .batch-controls { display: grid; grid-template-columns: 2fr 1fr 1fr 1fr; gap: 12px; align-items: end; }
-    .batch-controls textarea { width: 100%; min-height: 84px; padding: 8px; border: 1px solid #d1d4dc; border-radius: 6px; font-family: monospace; }
-    .batch-controls input, .batch-controls select { width: 100%; padding: 6px 8px; border: 1px solid #d1d4dc; border-radius: 6px; }
-    .batch-actions { display: flex; gap: 10px; align-items: center; margin-top: 12px; flex-wrap: wrap; }
-    .batch-table { width: 100%; border-collapse: collapse; font-size: 13px; }
-    .batch-table th, .batch-table td { border-bottom: 1px solid #e0e3eb; padding: 8px 10px; text-align: left; }
-    .batch-table th { background: #f0f3fa; font-weight: 600; }
-    #batchRenderStage { width: 1600px; height: 824px; position: fixed; left: -9999px; top: 0; pointer-events: none; }
-  </style>
+  <link rel="stylesheet" href="/css/batch.css" />
 </head>
 <body>
-  <div class="batch-shell">
-    <div class="batch-head">
-      <h2>ChartCopilot · 批量生成（PNG + 报告文本 + manifest.json）</h2>
-      <a href="/" class="btn-secondary" style="text-decoration:none;padding:6px 12px;">返回主图表</a>
-    </div>
+  <div class="batch-page">
+    <header class="batch-topbar">
+      <div class="batch-title-block">
+        <h1>印度股本地行情库与分层批量扫描中心</h1>
+        <div class="batch-title-sub">
+          SQLite 本地日线库 · NSE/BSE 双上市去重 · A/B/C 流动性分层 · ZigZag 与严格几何形态批扫 · 18 股回归质检
+        </div>
+      </div>
+      <div class="batch-topbar-actions">
+        <button id="btnBatchRefresh" type="button" class="batch-btn">刷新状态</button>
+        <button id="btnBatchTheme" type="button" class="batch-btn" title="切换亮色 / 暗色主题">☾ 主题</button>
+        <a href="/" class="batch-btn batch-btn-primary">← 返回主图表</a>
+      </div>
+    </header>
 
-    <div class="batch-card">
-      <div class="batch-controls">
-        <div>
-          <label for="batchSymbols"><strong>股票列表（换行/逗号/空格分隔）</strong></label>
-          <textarea id="batchSymbols">RELIANCE.NS
-TCS.NS
-HDFCBANK.NS
-SUNPHARMA.NS
-ITC.NS</textarea>
+    <!-- KPI Summary Strip -->
+    <section class="batch-kpi-grid" aria-label="本地行情库概览指标">
+      <div class="batch-kpi-card">
+        <span class="batch-kpi-label">股票池总数</span>
+        <span id="kpiTotalPool" class="batch-kpi-val">--</span>
+        <span id="kpiDualDedup" class="batch-kpi-note">双上市优先 NSE: --</span>
+      </div>
+      <div class="batch-kpi-card">
+        <span class="batch-kpi-label">A 主力池</span>
+        <span id="kpiTierA" class="batch-kpi-val">--</span>
+        <span class="batch-kpi-note">全量 ZigZag + 严格形态</span>
+      </div>
+      <div class="batch-kpi-card">
+        <span class="batch-kpi-label">B 次级池</span>
+        <span id="kpiTierB" class="batch-kpi-val">--</span>
+        <span class="batch-kpi-note">高置信阈值 ≥82% 过滤</span>
+      </div>
+      <div class="batch-kpi-card">
+        <span class="batch-kpi-label">C 排除池</span>
+        <span id="kpiTierC" class="batch-kpi-val">--</span>
+        <span class="batch-kpi-note">低流动 / SME / T组跳过</span>
+      </div>
+      <div class="batch-kpi-card">
+        <span class="batch-kpi-label">今日已同步 / 过期</span>
+        <span id="kpiSyncFresh" class="batch-kpi-val">--</span>
+        <span id="kpiTodayDate" class="batch-kpi-note">IST 日期: --</span>
+      </div>
+      <div class="batch-kpi-card">
+        <span class="batch-kpi-label">本地日线总条数</span>
+        <span id="kpiCandles" class="batch-kpi-val">--</span>
+        <span id="kpiQaCount" class="batch-kpi-note">固定回归样本: -- 只</span>
+      </div>
+    </section>
+
+    <!-- Operations Deck -->
+    <section class="batch-deck" aria-label="批量同步与扫描控制台">
+      <div class="batch-deck-row">
+        <div class="batch-op-group">
+          <button id="btnRunIncremental" type="button" class="batch-btn">日线增量同步</button>
+          <button id="btnRunScanA" type="button" class="batch-btn batch-btn-primary">A 主力池全量扫描</button>
+          <button id="btnRunScanAll" type="button" class="batch-btn">全池分层扫描</button>
+          <button id="btnRunQaRegression" type="button" class="batch-btn">18 股回归质检</button>
+          <button id="btnCancelJob" type="button" class="batch-btn batch-btn-danger" disabled>安全中止</button>
         </div>
-        <div>
-          <label for="batchInterval">周期</label>
-          <select id="batchInterval">
-            <option value="1d" selected>1d (日线)</option>
-            <option value="1h">1h</option>
-          </select>
+        <span id="batchActionMsg" class="batch-inline-msg">本地 SQLite 行情库就绪</span>
+      </div>
+
+      <div id="batchProgressBox" class="batch-progress-box" hidden>
+        <div class="batch-progress-top">
+          <span id="batchProgressText">准备启动任务...</span>
+          <span id="batchProgressCount">0 / 0</span>
         </div>
-        <div>
-          <label for="batchConcurrency">并发数</label>
-          <input id="batchConcurrency" type="number" min="1" max="4" value="1" />
-        </div>
-        <div>
-          <label for="batchDelay">限速间隔 (ms)</label>
-          <input id="batchDelay" type="number" min="0" max="5000" value="150" />
+        <div class="batch-progress-track">
+          <div id="batchProgressFill" class="batch-progress-fill"></div>
         </div>
       </div>
 
-      <div class="batch-actions">
-        <label><input id="batchAllowSimulated" type="checkbox" /> 允许模拟数据（默认跳过）</label>
-        <button id="btnBatchStart" type="button" class="btn-primary">开始批量生成</button>
-        <button id="btnBatchResume" type="button" class="btn-secondary">断点续跑</button>
-        <button id="btnBatchDownloadZip" type="button" class="btn-secondary" disabled>打包下载 ZIP</button>
-        <span id="batchStatusText" style="margin-left:auto;font-size:13px;color:#5d606b;">就绪</span>
-      </div>
+      <form id="poolAddForm" class="batch-add-form">
+        <input
+          id="poolAddInput"
+          type="text"
+          class="batch-input"
+          autocomplete="off"
+          placeholder="批量加入股票代码（逗号/空格分隔，如 BAJFINANCE.NS, WIPRO.BO；双上市自动优先保留 NSE）"
+        />
+        <select id="poolAddTier" class="batch-select" aria-label="默认层级">
+          <option value="A">加入 A 主力池</option>
+          <option value="B">加入 B 次级池</option>
+          <option value="C">加入 C 排除池</option>
+        </select>
+        <button id="btnPoolAddSubmit" type="submit" class="batch-btn">加入股票池（自动去重）</button>
+      </form>
+    </section>
+
+    <!-- 20-Run Rolling Anomaly Alerts -->
+    <div id="batchAnomalyBanner" class="batch-alert-banner" hidden>
+      <div class="batch-alert-title">批次异常监控告警（相对近 20 次运行基线）</div>
+      <ul id="batchAnomalyList" class="batch-alert-list"></ul>
     </div>
 
-    <div class="batch-card">
-      <table class="batch-table">
-        <thead>
-          <tr>
-            <th>输入代码</th>
-            <th>解析代码</th>
-            <th>交易所</th>
-            <th>数据来源</th>
-            <th>状态</th>
-            <th>校验</th>
-            <th>备注/失败原因</th>
-          </tr>
-        </thead>
-        <tbody id="batchResultsBody"></tbody>
-      </table>
-    </div>
+    <!-- Main Tabbed Workspace -->
+    <section class="batch-panel">
+      <div class="batch-tabs-bar">
+        <div class="batch-tabs-list" role="tablist">
+          <button type="button" class="batch-tab-btn active" data-batch-tab="results" role="tab">扫描结果与高分信号</button>
+          <button type="button" class="batch-tab-btn" data-batch-tab="pool" role="tab">股票池分层管理 (A/B/C)</button>
+          <button type="button" class="batch-tab-btn" data-batch-tab="regression" role="tab">18 股回归质检对比</button>
+        </div>
+        <div style="display:flex;align-items:center;gap:8px;padding:6px 0;">
+          <label for="runHistorySelect" style="font-size:12px;color:var(--text-secondary);">历史批次</label>
+          <select id="runHistorySelect" class="batch-select" style="height:28px;font-size:12px;"></select>
+        </div>
+      </div>
+
+      <!-- Tab 1: Scan Results -->
+      <div id="tabPaneResults" class="batch-tab-pane">
+        <div class="batch-toolbar">
+          <div class="batch-filter-group">
+            <button type="button" class="batch-filter-btn active" data-res-filter="ALL">全部结果</button>
+            <button type="button" class="batch-filter-btn" data-res-filter="SIGNAL">仅高分信号</button>
+            <button type="button" class="batch-filter-btn" data-res-filter="ANOMALY">触板 / 复权标记</button>
+            <button type="button" class="batch-filter-btn" data-res-filter="STALE_EXCLUDED">过期 / 排除</button>
+          </div>
+          <span id="runSummaryText" style="font-size:12px;color:var(--text-secondary);font-variant-numeric:tabular-nums;">暂无扫描批次，点击上方按钮开始</span>
+        </div>
+        <div class="batch-table-wrap">
+          <table class="batch-table">
+            <thead>
+              <tr>
+                <th>标的</th>
+                <th>层级</th>
+                <th>状态</th>
+                <th>最高分形态</th>
+                <th>置信度</th>
+                <th>支撑位</th>
+                <th>阻力位</th>
+                <th>波段/结构</th>
+                <th>异常与说明</th>
+                <th>操作</th>
+              </tr>
+            </thead>
+            <tbody id="scanResultsBody">
+              <tr class="batch-empty-row"><td colspan="10">尚未执行批量扫描，请点击「A 主力池全量扫描」或「18 股回归质检」。</td></tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+
+      <!-- Tab 2: Stock Pool Tier Management -->
+      <div id="tabPanePool" class="batch-tab-pane" hidden>
+        <div class="batch-toolbar">
+          <div class="batch-filter-group">
+            <button type="button" class="batch-filter-btn active" data-pool-filter="ALL">全部标的</button>
+            <button type="button" class="batch-filter-btn" data-pool-filter="A">A 主力池</button>
+            <button type="button" class="batch-filter-btn" data-pool-filter="B">B 次级池</button>
+            <button type="button" class="batch-filter-btn" data-pool-filter="C">C 排除池</button>
+            <button type="button" class="batch-filter-btn" data-pool-filter="QA">18 股回归集</button>
+          </div>
+          <input id="poolSearchInput" type="text" class="batch-input" style="max-width:240px;min-width:160px;height:28px;" placeholder="筛选代码或名称..." />
+        </div>
+        <div class="batch-table-wrap">
+          <table class="batch-table">
+            <thead>
+              <tr>
+                <th>代码 / 交易所</th>
+                <th>公司名称</th>
+                <th>双上市去重</th>
+                <th>所属层级</th>
+                <th>日线深度</th>
+                <th>20日均成交额</th>
+                <th>最后同步日</th>
+                <th>回归样本 / 标记</th>
+                <th>操作</th>
+              </tr>
+            </thead>
+            <tbody id="poolTableBody">
+              <tr class="batch-empty-row"><td colspan="9">加载股票池中...</td></tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+
+      <!-- Tab 3: 18-Stock QA Regression Diff -->
+      <div id="tabPaneRegression" class="batch-tab-pane" hidden>
+        <div class="qa-intro-bar">
+          <span>
+            固定 18 只印度股回归样本覆盖：大盘蓝筹、中小盘高波动、拆股送股复权、触板高弹性小盘、低波动横盘、次新上市样本。每次回归自动对比上一轮形态与得分漂移（阈值 &gt; 5% 标红提示）。
+          </span>
+          <button id="btnRunQaFromTab" type="button" class="batch-btn batch-btn-primary">立即执行 18 股回归</button>
+        </div>
+        <div class="batch-table-wrap">
+          <table class="batch-table">
+            <thead>
+              <tr>
+                <th>标的</th>
+                <th>上一轮形态</th>
+                <th>本轮形态</th>
+                <th>上一轮置信度</th>
+                <th>本轮置信度</th>
+                <th>回归漂移判定</th>
+                <th>操作</th>
+              </tr>
+            </thead>
+            <tbody id="qaDiffBody">
+              <tr class="batch-empty-row"><td colspan="7">执行两次及以上「18 股回归质检」后自动展示逐股 JSON 形态对比。</td></tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </section>
   </div>
 
-  <div id="batchRenderStage"></div>
-  <script src="/vendor/lightweight-charts.standalone.production.js"></script>
   <script type="module" src="/js/batchApp.js"></script>
 </body>
 </html>
